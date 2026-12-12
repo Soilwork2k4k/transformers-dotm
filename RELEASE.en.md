@@ -9,7 +9,7 @@ automatically: every command is run manually and deliberately.
 
 | Where | What |
 |---|---|
-| git repository | `src/`, `tools/` (except `tools/builder/pack`), `docs/`, `examples/`, `assets/` (without icons), `CMakeLists.txt`, `CMakePresets.json`, `build.cmd`, `check_env.cmd`, `LICENSE`, `README.md`, `RELEASE.md`, `tools/installer/DotmSetup.cs`, `build_launcher.py`, `sfx_prefix.bin` |
+| git repository | `src/`, `tools/` (except `tools/builder/pack`), `docs/`, `examples/`, `assets/` (without icons), `CMakeLists.txt`, `CMakePresets.json`, `build.cmd`, `check_env.cmd`, `LICENSE`, `README.md`, `README.ru.md`, `RELEASE.md`, `tools/installer/DotmSetup.cs`, `build_launcher.py`, `sfx_prefix.bin` |
 | | `tools/switch_language.ps1` and `docs/LANGUAGE.md` — language switching |
 | GitHub Release (asset) | `DOTM_Setup.zip` — contains `DOTM_Setup.exe`, which in turn contains a `payload` with the port, the delta pack and the Russian localization |
 | Nowhere | ISO, `default.xex`, `*.xxx`, `Coalesced.*`, `payload/`, `tools/builder/pack/`, `dist/`, compiled exe/DLLs |

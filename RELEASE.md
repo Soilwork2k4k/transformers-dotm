@@ -9,7 +9,7 @@
 
 | Куда | Что |
 |---|---|
-| git-репозиторий | `src/`, `tools/` (кроме `tools/builder/pack`), `docs/`, `examples/`, `assets/` (без иконок), `CMakeLists.txt`, `CMakePresets.json`, `build.cmd`, `check_env.cmd`, `LICENSE`, `README.md`, `RELEASE.md`, `tools/installer/DotmSetup.cs`, `build_launcher.py`, `sfx_prefix.bin` |
+| git-репозиторий | `src/`, `tools/` (кроме `tools/builder/pack`), `docs/`, `examples/`, `assets/` (без иконок), `CMakeLists.txt`, `CMakePresets.json`, `build.cmd`, `check_env.cmd`, `LICENSE`, `README.md`, `README.ru.md`, `RELEASE.md`, `tools/installer/DotmSetup.cs`, `build_launcher.py`, `sfx_prefix.bin` |
 | | `tools/switch_language.ps1` и `docs/LANGUAGE.md` — смена языка |
 | GitHub Release (asset) | `DOTM_Setup.zip` — внутри `DOTM_Setup.exe`, а в нём `payload` с портом, delta-пакком и русской локализацией |
 | Никуда | ISO, `default.xex`, `*.xxx`, `Coalesced.*`, `payload/`, `tools/builder/pack/`, `dist/`, собранные exe/DLL |

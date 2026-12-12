@@ -1,211 +1,215 @@
-[English version](README.en.md)
+[Русская версия](README.ru.md)
 
-# Transformers: Dark of the Moon — PC-порт на ReXGlue
+# Transformers: Dark of the Moon — PC Port on ReXGlue
 
-Неофициальный PC-порт **Transformers: Dark of the Moon** (Xbox 360) на
-[ReXGlue](https://github.com/rexglue/rexglue) 0.12.0 с полностью русским
-интерфейсом, субтитрами и шрифтами. Официального русского издания игры не
-существует: текст, шрифты и UI-пакеты подготовлены вручную.
+An unofficial PC port of **Transformers: Dark of the Moon** (Xbox 360) built on
+[ReXGlue](https://github.com/rexglue/rexglue) 0.12.0 with a fully Russian
+interface, subtitles and fonts. No official Russian edition of the game
+exists: the text, fonts and UI packages were prepared by hand.
 
-**Для игроков:** готовый установщик лежит в разделе **Releases**
-(`DOTM_Setup.zip`, внутри — `DOTM_Setup.exe`). Он извлекает игру из вашего
-ISO, ставит порт, добавляет
-русский язык, создаёт ярлык и пишет лог. `default.xex` остаётся стоковым:
-все необходимые правки порт применяет в памяти при запуске.
+**For players:** a ready-made installer is available in the **Releases**
+section (`DOTM_Setup.zip`, which contains `DOTM_Setup.exe`). It extracts the
+game from your ISO, installs the port, adds the Russian language, creates a
+shortcut and writes a log. `default.xex` stays stock: all the necessary
+patches are applied by the port in memory at launch.
 
-> **В git-репозитории нет игровых данных.** Нет `default.xex`, ISO, `*.xxx`,
-> `Coalesced.*`, готового `payload` и собранного exe порта. В репозитории
-> только исходники порта, инструменты, документация и установщик без игровых
-> файлов. Игровые файлы и локализация распространяются отдельным релизом;
-> подробности — в [docs/LEGAL.md](docs/LEGAL.md).
+> **The git repository contains no game data.** There is no `default.xex`, ISO,
+> `*.xxx`, `Coalesced.*`, prebuilt `payload` or compiled port exe. The
+> repository holds only the port sources, tools, documentation and an
+> installer without game files. Game files and the localization are
+> distributed as a separate release; details are in
+> [docs/LEGAL.en.md](docs/LEGAL.en.md).
 
-## Возможности
+## Features
 
 - ReXGlue 0.12.0, Windows x64, D3D12.
-- 1920×1080, ограничение 60 fps, `resolution_scale` ×2, FXAA, 2× MSAA,
-  анизотропная фильтрация.
-- Клавиатура и мышь; все бинды меняются в `Binaries/transformers_dotm.toml`.
-- Экран графики в меню игры (**Settings → Graphics**, в русском интерфейсе —
-  «Настройки» → «Графика»): качество текстур Low/Medium/High, разрешение,
-  полный экран/окно, VSync, лимит FPS, анизотропная фильтрация.
-  Выбор сохраняется в
-  `Binaries/transformers_dotm.toml`, качество текстур — в
-  `Binaries/texture_quality.cfg` (применяется после перезапуска).
-- Панель настроек порта по **F3** (ReXGlue): все ключи TOML, включая MSAA,
-  FXAA и масштаб отрисовки; изменения применяются сразу, на диск — кнопкой
-  **Save to config**.
-- PC-ветка меню (`mc_menuMainPC`) и русское меню настроек.
-- Русский язык целиком: меню, HUD, испытания, достижения, описания оружия и
-  персонажей, субтитры 93 переведённых пакетов (проверены все 101),
-  кириллические шрифты.
-- Голос в роликах: русской озвучки не существует, поэтому в русском режиме
-  используется оригинальная английская голосовая дорожка (музыка и эффекты
-  не меняются).
-- Установщик с автоматической установкой из ISO в любую папку: путь
-  подставляется в TOML, ярлык создаётся сам.
-- Смена языка после установки: `SwitchLanguage.cmd` (русский, английский,
-  немецкий, французский, испанский, итальянский).
+- 1920×1080, 60 fps cap, `resolution_scale` ×2, FXAA, 2× MSAA, anisotropic
+  filtering.
+- Keyboard and mouse; all bindings are configurable in
+  `Binaries/transformers_dotm.toml`.
+- The graphics screen in the game menu (**Settings → Graphics**, in the
+  Russian interface — «Настройки» → «Графика»): texture quality
+  Low/Medium/High, resolution, fullscreen/windowed, VSync, FPS limit,
+  anisotropic filtering. The selection is saved to
+  `Binaries/transformers_dotm.toml`, texture quality — to
+  `Binaries/texture_quality.cfg` (applied after a restart).
+- Port settings panel on **F3** (ReXGlue): every TOML key, including MSAA,
+  FXAA and the render scale; changes apply immediately, and are written to
+  disk with the **Save to config** button.
+- PC menu branch (`mc_menuMainPC`) and a Russian settings menu.
+- Russian throughout: menus, HUD, challenges, achievements, weapon and
+  character descriptions, subtitles for 93 translated packages (all 101 were
+  checked), Cyrillic fonts.
+- Voice in cutscenes: a Russian dub does not exist, so the Russian mode uses
+  the original English voice track (music and effects are unchanged).
+- Installer with automatic installation from an ISO into any folder: the path
+  is substituted into the TOML, the shortcut is created automatically.
+- Language switching after installation: `SwitchLanguage.cmd` (Russian,
+  English, German, French, Spanish, Italian).
 
-Онлайн-режимы Xbox Live не работают: на PC нет инфраструктуры Xbox Live.
+Xbox Live online modes do not work: there is no Xbox Live infrastructure on
+PC.
 
-## Для игроков: установка
+## For Players: Installation
 
-### Что нужно
+### Requirements
 
-- Windows 10 (1909 или новее) / Windows 11 x64.
-- Процессор с поддержкой AVX (Intel Haswell / AMD Bulldozer или новее).
-- Видеокарта и драйвер с поддержкой Direct3D 12 (Shader Model 6.0).
-- 8 ГБ оперативной памяти.
-- Около 10 ГБ свободного места для установки (игра занимает примерно
-  8 ГБ) плюс место под ваш ISO. Установщик временно распаковывает payload
-  в `%TEMP%`.
-- Собственный образ игры для Xbox 360 (ISO, базовая версия TU0). Образ в
-  комплект не входит.
-- Python, 7-Zip, Visual C++ Redistributable и .NET отдельно ставить не
-  нужно: Python и runtime-библиотеки входят в установщик, .NET Framework
-  4.x уже есть в Windows 10/11, а установщик самораспаковывающийся.
+- Windows 10 (1909 or newer) / Windows 11 x64.
+- A CPU with AVX support (Intel Haswell / AMD Bulldozer or newer).
+- A GPU and driver with Direct3D 12 support (Shader Model 6.0).
+- 8 GB of RAM.
+- About 10 GB of free space for the installation (the game takes roughly
+  8 GB) plus room for your ISO. The installer temporarily unpacks the payload
+  into `%TEMP%`.
+- Your own Xbox 360 game image (ISO, base version TU0). The image is not
+  included.
+- Python, 7-Zip, Visual C++ Redistributable and .NET do not need to be
+  installed separately: Python and the runtime libraries are bundled with the
+  installer, .NET Framework 4.x is already present in Windows 10/11, and the
+  installer is self-extracting.
 
-### Шаги
+### Steps
 
-1. Скачайте `DOTM_Setup.zip` из **Releases** и распакуйте его.
-2. Проверьте контрольную сумму архива:
+1. Download `DOTM_Setup.zip` from **Releases** and unpack it.
+2. Verify the checksum of the archive:
 
    ```bat
    certutil -hashfile DOTM_Setup.zip SHA256
    ```
 
-   SHA256 архива и вложенного `DOTM_Setup.exe` указаны в описании релиза и
-   в [docs/PAYLOAD.md](docs/PAYLOAD.md).
+   The SHA256 of the archive and of the contained `DOTM_Setup.exe` are listed
+   in the release description and in [docs/PAYLOAD.en.md](docs/PAYLOAD.en.md).
 
-3. При желании проверьте и сам установщик:
+3. Optionally, verify the installer itself as well:
 
    ```bat
    certutil -hashfile DOTM_Setup.exe SHA256
    ```
 
-4. Запустите `DOTM_Setup.exe`.
-5. Укажите ISO игры и пустую папку установки, например
-   `<диск>\Games\Transformers Dark of the Moon`.
-6. Дождитесь окончания установки и запустите ярлык на рабочем столе или
-   `<игра>\Binaries\transformers_dotm.exe`.
+4. Run `DOTM_Setup.exe`.
+5. Specify the game ISO and an empty installation folder, for example
+   `<drive>\Games\Transformers Dark of the Moon`.
+6. Wait for the installation to finish and launch the desktop shortcut or
+   `<game>\Binaries\transformers_dotm.exe`.
 
-Установщик сам:
+The installer automatically:
 
-- читает ISO и извлекает файлы игры;
-- **не заменяет** `default.xex`: он остаётся таким, каким был в ISO;
-- накладывает русские файлы (`Coalesced.ini`, `Coalesced.RUS`,
-  `Startup_RUS.xxx`, шрифты, 93 изменённых пакета субтитров);
-- ставит порт в `Binaries` и подставляет реальный путь в TOML;
-- записывает SHA1 `Coalesced.ini`/`.int` в `dotm_runtime.ini` — порт
-  применяет их в памяти при старте;
-- создаёт копии роликов `*_360.bik`, которые ищет PC-ветка;
-- сохраняет языковые файлы в `_lang_stock`/`_lang_rus` и кладёт в корень
-  игры `SwitchLanguage.cmd` для смены языка;
-- создаёт ярлык и пишет лог в `%TEMP%\DotmSetup.log` (последняя строка —
-  `RESULT: OK` или `RESULT: FAIL`).
+- reads the ISO and extracts the game files;
+- **does not replace** `default.xex`: it stays exactly as it was in the ISO;
+- applies the Russian files (`Coalesced.ini`, `Coalesced.RUS`,
+  `Startup_RUS.xxx`, fonts, 93 modified subtitle packages);
+- installs the port into `Binaries` and substitutes the real path into the
+  TOML;
+- writes the SHA1 of `Coalesced.ini`/`.int` into `dotm_runtime.ini` — the port
+  applies them in memory at startup;
+- creates copies of the cutscenes `*_360.bik` that the PC branch looks for;
+- saves the language files in `_lang_stock`/`_lang_rus` and places
+  `SwitchLanguage.cmd` in the game root for switching languages;
+- creates a shortcut and writes a log to `%TEMP%\DotmSetup.log` (the last line
+  is `RESULT: OK` or `RESULT: FAIL`).
 
-Для автоматической установки без диалогов распакуйте ZIP с релизом, затем
-сам SFX и запустите внутренний лаунчер:
+For a fully automatic installation without dialogs, unpack the release ZIP,
+then the SFX itself, and run the inner launcher:
 
 ```bat
 7z x DOTM_Setup.exe -osetup
-setup\DotmSetup.exe auto "<путь к ISO>" "<путь к папке установки>"
+setup\DotmSetup.exe auto "<path to ISO>" "<path to installation folder>"
 ```
 
-## Управление по умолчанию
+## Default Controls
 
-| Действие | Клавиши |
+| Action | Keys |
 |---|---|
-| Движение | W / A / S / D |
-| Камера | мышь |
-| Огонь / прицел | ЛКМ / ПКМ |
-| Прыжок / действие (A) | Space |
-| Смена оружия (Y) | Q |
-| Взаимодействие (X) | R или E |
-| Нажатие левого стика | F |
-| Левый / правый бампер | C / X |
+| Movement | W / A / S / D |
+| Camera | mouse |
+| Fire / aim | LMB / RMB |
+| Jump / action (A) | Space |
+| Switch weapon (Y) | Q |
+| Interact (X) | R or E |
+| Left stick click | F |
+| Left / right bumper | C / X |
 | D-pad | H / B / V / T |
-| Правый стик | стрелки |
-| Нажатие правого стика | средняя кнопка мыши |
-| Пауза / назад (B) | Esc или G |
-| Меню / Start | Enter |
-| Панель настроек порта (ReXGlue) | F3 |
-| Консоль | F2 |
-| Достижения | F4 |
+| Right stick | arrow keys |
+| Right stick click | middle mouse button |
+| Pause / back (B) | Esc or G |
+| Menu / Start | Enter |
+| Port settings panel (ReXGlue) | F3 |
+| Console | F2 |
+| Achievements | F4 |
 
-Все бинды меняются в `Binaries/transformers_dotm.toml`; шаблон лежит в
-`examples/transformers_dotm.toml`. Все ключи графики (MSAA, FXAA, масштаб,
-анизотропия, лимит FPS, разрешение), сохранение настроек и пресеты для
-слабого ПК: [docs/GRAPHICS.md](docs/GRAPHICS.md).
+All bindings are configurable in `Binaries/transformers_dotm.toml`; a template
+is provided in `examples/transformers_dotm.toml`. All graphics keys (MSAA,
+FXAA, render scale, anisotropy, FPS limit, resolution), saving of settings and
+presets for low-end PCs: [docs/GRAPHICS.en.md](docs/GRAPHICS.en.md).
 
-## Русский язык
+## Russian Language
 
-Локализация создана с нуля и входит в установщик. В git-репозитории её нет,
-потому что это производные игровых данных. Кратко, что используется:
+The localization was created from scratch and is bundled with the installer.
+It is not in the git repository, because it is derived from game data.
+Briefly, this is what is used:
 
-- `user_language = 12` в `Binaries/transformers_dotm.toml`;
+- `user_language = 12` in `Binaries/transformers_dotm.toml`;
 - `TransGame/CookedXenon/Startup_RUS.xxx`;
 - `TransGame/Localization/Cooked/Xenon/Coalesced.RUS`;
-- `Language=rus` в двух блоках `Coalesced.ini`;
-- кириллические шрифты и переведённые UI-пакеты;
-- SHA1 `Coalesced.ini`/`.int` из `dotm_runtime.ini`, которые порт
-  подставляет в гостевую память при запуске.
+- `Language=rus` in two `Coalesced.ini` blocks;
+- Cyrillic fonts and translated UI packages;
+- the SHA1 of `Coalesced.ini`/`.int` from `dotm_runtime.ini`, which the port
+  substitutes into guest memory at launch.
 
-Полная инструкция по созданию локализации, правке `Coalesced.ini`/`.int`,
-шрифтов, `.xxx` и слотов SHA1: [docs/RU.md](docs/RU.md).
+The full guide to creating the localization, editing `Coalesced.ini`/`.int`,
+the fonts, `.xxx` and the SHA1 slots: [docs/RU.en.md](docs/RU.en.md).
 
-## Смена языка
+## Switching Languages
 
-В установке остаются стоковые English, Deutsch, Français, Español и
-Italiano. Переключиться можно без переустановки: в корне игры лежит
-`SwitchLanguage.cmd`.
+The installation keeps the stock English, Deutsch, Français, Español and
+Italiano. You can switch without reinstalling: `SwitchLanguage.cmd` is placed
+in the game root.
 
-1. Закройте игру.
-2. Запустите `SwitchLanguage.cmd` (при установке в защищённую папку — от
-   имени администратора).
-3. Выберите язык: `rus`, `en`, `de`, `fr`, `es` или `it`.
-4. Запустите игру заново.
+1. Close the game.
+2. Run `SwitchLanguage.cmd` (as administrator if the game is installed in a
+   protected folder).
+3. Choose a language: `rus`, `en`, `de`, `fr`, `es` or `it`.
+4. Start the game again.
 
-Скрипт меняет `user_language` и `Language=` в двух блоках
-`Coalesced.ini`, возвращает нужные шрифты/субтитры из резервных копий
-установщика и пересчитывает `dotm_runtime.ini`. Подробности, коды языков и
-ограничения: [docs/LANGUAGE.md](docs/LANGUAGE.md).
+The script changes `user_language` and `Language=` in the two `Coalesced.ini`
+blocks, restores the required fonts/subtitles from the installer's backups
+and recalculates `dotm_runtime.ini`. Details, language codes and limitations:
+[docs/LANGUAGE.en.md](docs/LANGUAGE.en.md).
 
-## Если что-то не работает
+## Troubleshooting
 
-| Симптом | Причина | Решение |
+| Symptom | Cause | Solution |
 |---|---|---|
-| SmartScreen/антивирус ругается на setup | exe не подписан | «Подробнее» → «Выполнить всё равно» или собрать самому |
-| Dirty Disc через ~0.5 с | `dotm_runtime.ini` отсутствует или SHA1 не совпадает с `Coalesced.ini`/`.int` | переустановить; не править Coalesced без обновления `dotm_runtime.ini` |
-| Английский интерфейс | нет `Startup_RUS.xxx`, `Coalesced.RUS` или `user_language` не 12 | запустить `py -3 tools\check_ru.py --game-root "<игра>"` |
-| Квадраты вместо букв | не хватает кириллических шрифтов | проверить `Startup_int.xxx`, `TransGame.xxx`, `UI_TransEngineFonts_p.xxx` |
-| Чёрный экран / нет окна | нет D3D12, старый драйвер, отсутствуют DLL | обновить драйвер, проверить `Binaries\*.dll`, запускать из `Binaries` |
-| Установщик не видит ISO | выбран не ISO, а папка/повреждённый образ; GoD/XSF-контейнер | указать полный raw ISO Xbox 360; GoD/XSF предварительно распаковать |
-| Установка прервалась | мало места или антивирус | освободить место, посмотреть `%TEMP%\DotmSetup.log` |
-| Настройки графики не сохраняются | папка игры только для чтения / антивирус | запустить от администратора, проверить права; лог `%TEMP%\dotm_menu.log`, см. [docs/GRAPHICS.md](docs/GRAPHICS.md) |
-| Не работает `SwitchLanguage.cmd` | игра в защищённой папке или удалены `_lang_stock`/`_lang_rus` | запустить от администратора; при удалённых резервных копиях переустановить игру |
-| После смены языка не тот язык/квадраты | не обновился `dotm_runtime.ini` или шрифт | запустить `SwitchLanguage.cmd` ещё раз; см. [docs/LANGUAGE.md](docs/LANGUAGE.md) |
+| SmartScreen/antivirus complains about setup | the exe is not signed | More info → Run anyway, or build it yourself |
+| Dirty Disc after ~0.5 s | `dotm_runtime.ini` is missing or the SHA1 does not match `Coalesced.ini`/`.int` | reinstall; do not edit Coalesced without updating `dotm_runtime.ini` |
+| English interface | `Startup_RUS.xxx`, `Coalesced.RUS` missing or `user_language` is not 12 | run `py -3 tools\check_ru.py --game-root "<game>"` |
+| Squares instead of letters | Cyrillic fonts are missing | check `Startup_int.xxx`, `TransGame.xxx`, `UI_TransEngineFonts_p.xxx` |
+| Black screen / no window | no D3D12, an old driver, missing DLLs | update the driver, check `Binaries\*.dll`, run from `Binaries` |
+| The installer does not see the ISO | a folder or a damaged image was selected instead of an ISO; GoD/XSF container | point it to a full raw Xbox 360 ISO; unpack GoD/XSF first |
+| The installation was interrupted | not enough space or antivirus | free up space, check `%TEMP%\DotmSetup.log` |
+| Graphics settings are not saved | the game folder is read-only / antivirus | run as administrator, check permissions; log `%TEMP%\dotm_menu.log`, see [docs/GRAPHICS.en.md](docs/GRAPHICS.en.md) |
+| `SwitchLanguage.cmd` does not work | the game is in a protected folder or `_lang_stock`/`_lang_rus` were deleted | run as administrator; if the backups were deleted, reinstall the game |
+| Wrong language or squares after switching | `dotm_runtime.ini` or the font was not updated | run `SwitchLanguage.cmd` again; see [docs/LANGUAGE.en.md](docs/LANGUAGE.en.md) |
 
-## Сборка из исходников
+## Building from Sources
 
-Порт собирается из **вашего** дампа: ReXGlue перекомпилирует игровые функции.
-Готовый `default.xex` в репозиторий не входит.
+The port is built from **your** dump: ReXGlue recompiles the game functions. A
+ready-made `default.xex` is not included in the repository.
 
-Для codegen нужен расшифрованный образ TU0 и применённый к нему патч
-swap/present (он влияет на перекомпилированный код, поэтому применяется до
-сборки):
+Codegen requires a decrypted TU0 image with the swap/present patch applied to
+it (it affects the recompiled code, so it is applied before the build):
 
 ```bat
 py -3 tools\patch_xex.py --input decrypted.xex --output build.xex
-py -3 tools\configure_manifest.py --game-root "<папка игры>" --xex build.xex
-set REXSDK_DIR=<путь>\rexglue-sdk-0.12.0\win-amd64
+py -3 tools\configure_manifest.py --game-root "<game folder>" --xex build.xex
+set REXSDK_DIR=<path>\rexglue-sdk-0.12.0\win-amd64
 build.cmd
 ```
 
-Публичный установщик уже содержит готовый порт; игрокам ничего патчить не
-нужно. Подробно: [docs/BUILD.md](docs/BUILD.md).
+The public installer already contains a ready-made port; players do not need
+to patch anything. In detail: [docs/BUILD.en.md](docs/BUILD.en.md).
 
-Сборка payload и установщика:
+Building the payload and the installer:
 
 ```bat
 py -3 tools\make_payload.py --port-dir "out\build\win-amd64\Release" --out payload
@@ -213,48 +217,51 @@ py -3 tools\installer\build_launcher.py
 py -3 tools\installer\make_setup.py --payload payload --out dist\DOTM_Setup.exe
 ```
 
-`make_setup.py` создаёт `dist\DOTM_Setup.exe` и рядом `dist\DOTM_Setup.zip`
-для публикации в Releases.
+`make_setup.py` creates `dist\DOTM_Setup.exe` and, next to it,
+`dist\DOTM_Setup.zip` for publishing in Releases.
 
-## Структура репозитория
+## Repository Structure
 
 ```
-src/                     хост: main, хуки, мост меню графики
+src/                     host: main, hooks, graphics menu bridge
 tools/
-  builder/               сборщик установки, delta-пак, проверка
-  patch_xex.py           патч decrypted xex для codegen (не для игроков)
-  make_payload.py        подготовка payload установщика
-  check_ru.py            проверка установки и выбранного языка
-  switch_language.ps1    смена языка в установленной игре
-  configure_manifest.py  путь к дампу в манифесте ReXGlue
-  xdvdfs.py              чтение ISO (XDVDFS)
-  ue3pkg.py              чтение UE3 .xxx
-  ue3unpack.py           распаковка сжатых .xxx
-  installer/             исходник лаунчера, SFX-префикс, сборка setup
-docs/                    сборка, установка, графика, RU, патчи, правовая граница
-examples/                шаблон transformers_dotm.toml
+  builder/               install builder, delta pack, verification
+  patch_xex.py           patches the decrypted xex for codegen (not for players)
+  make_payload.py        prepares the installer payload
+  check_ru.py            verifies the installation and the selected language
+  switch_language.ps1    switches the language in an installed game
+  configure_manifest.py  dump path in the ReXGlue manifest
+  xdvdfs.py              ISO reading (XDVDFS)
+  ue3pkg.py              UE3 .xxx reading
+  ue3unpack.py           unpacking compressed .xxx
+  installer/             launcher source, SFX prefix, setup build
+docs/                    build, installation, graphics, RU, patches, legal boundary
+examples/                transformers_dotm.toml template
 ```
 
-## Документация
+## Documentation
 
-- [docs/BUILD.md](docs/BUILD.md) — сборка из исходников.
-- [docs/GRAPHICS.md](docs/GRAPHICS.md) — экран графики, панель F3, все ключи
-  TOML, пресеты.
-- [docs/PAYLOAD.md](docs/PAYLOAD.md) — состав релиза, установка, хэши.
-- [docs/RU.md](docs/RU.md) — как создавалась русская локализация.
-- [docs/LANGUAGE.md](docs/LANGUAGE.md) — смена языка и ограничения.
-- [docs/PATCHES.md](docs/PATCHES.md) — правки xex, `.xxx` и runtime-патчи.
-- [docs/LEGAL.md](docs/LEGAL.md) — правовая граница и распространение.
-- [RELEASE.md](RELEASE.md) — как выложить проект и релиз на GitHub.
+- [docs/BUILD.en.md](docs/BUILD.en.md) — building from sources.
+- [docs/GRAPHICS.en.md](docs/GRAPHICS.en.md) — the graphics screen, the F3
+  panel, all TOML keys, presets.
+- [docs/PAYLOAD.en.md](docs/PAYLOAD.en.md) — release contents, installation,
+  hashes.
+- [docs/RU.en.md](docs/RU.en.md) — how the Russian localization was created.
+- [docs/LANGUAGE.en.md](docs/LANGUAGE.en.md) — switching languages and
+  limitations.
+- [docs/PATCHES.en.md](docs/PATCHES.en.md) — xex, `.xxx` and runtime patches.
+- [docs/LEGAL.en.md](docs/LEGAL.en.md) — legal boundary and distribution.
+- [RELEASE.en.md](RELEASE.en.md) — how to publish the project and a release on
+  GitHub.
 
-## Благодарности
+## Credits
 
-- [ReXGlue](https://github.com/rexglue/rexglue) — перекомпилятор и runtime.
-- 7-Zip / 7z SFX — самораспаковывающийся установщик.
-- SDL3 и Tracy — в составе ReXGlue SDK.
+- [ReXGlue](https://github.com/rexglue/rexglue) — recompiler and runtime.
+- 7-Zip / 7z SFX — self-extracting installer.
+- SDL3 and Tracy — as part of the ReXGlue SDK.
 
-## Лицензия
+## License
 
-Собственный код и скрипты — MIT, см. [LICENSE](LICENSE). Сторонние
-компоненты остаются под своими лицензиями. Игровые данные не входят в
-git-репозиторий и не покрываются MIT.
+Own code and scripts are MIT, see [LICENSE](LICENSE). Third-party components
+remain under their own licenses. Game data is not part of the git repository
+and is not covered by MIT.

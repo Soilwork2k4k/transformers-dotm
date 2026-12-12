@@ -158,7 +158,7 @@ Keyboard and mouse:
 | `mnk_sensitivity` | `5.0` | mouse sensitivity |
 
 The `keybind_*` keys assign individual actions; their values and the default
-action table are in [README](../README.en.md#default-controls).
+action table are in [README](../README.md#default-controls).
 Several keys for one action are listed comma-separated: `'Escape,G'`.
 
 ### [ui.bind]
