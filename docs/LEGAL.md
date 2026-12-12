@@ -14,8 +14,10 @@ Activision, High Moon Studios, Microsoft, правообладателями ReX
 - SFX-префикс 7-Zip.
 
 Собственный код распространяется по лицензии MIT (см. [LICENSE](../LICENSE)).
-Сторонние компоненты (ReXGlue SDK, 7-Zip SFX, SDL3, Tracy) остаются под
-своими лицензиями.
+Сторонние компоненты (ReXGlue SDK, 7-Zip SFX, SDL3, Tracy, Python) остаются
+под своими лицензиями; полные тексты — в
+[THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md) и [`LICENSES/`](../LICENSES/),
+они устанавливаются вместе с игрой.
 
 ## Что лежит в Release-ассете
 

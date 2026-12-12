@@ -16,7 +16,9 @@ holders or the owners of the Transformers trademarks.
 
 Our own code is distributed under the MIT license (see
 [LICENSE](../LICENSE)). Third-party components (ReXGlue SDK, 7-Zip SFX,
-SDL3, Tracy) remain under their own licenses.
+SDL3, Tracy, Python) remain under their own licenses; the full texts are in
+[THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md) and [`LICENSES/`](../LICENSES/)
+and are installed with the game.
 
 ## What is in the Release asset
 

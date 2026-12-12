@@ -180,6 +180,16 @@ def main(argv: list[str] | None = None) -> int:
         if os.path.isfile(source):
             shutil.copy2(source, os.path.join(assets_out, name))
 
+    for name in ("THIRD_PARTY_NOTICES.md", "THIRD_PARTY_NOTICES.ru.md"):
+        source = os.path.join(PROJECT, name)
+        if not os.path.isfile(source):
+            raise SystemExit("error: %s not found" % source)
+        shutil.copy2(source, os.path.join(out, name))
+    licenses = os.path.join(PROJECT, "LICENSES")
+    if not os.path.isdir(licenses):
+        raise SystemExit("error: %s not found" % licenses)
+    shutil.copytree(licenses, os.path.join(out, "LICENSES"))
+
     print("pack: %d file(s)" % sum(len(names) for _, _, names in os.walk(pack)))
     shutil.copytree(pack, os.path.join(out, "pack"),
                     ignore=shutil.ignore_patterns(*SKIP_DIRS))
@@ -201,6 +211,8 @@ def main(argv: list[str] | None = None) -> int:
         os.path.join("port", TOML_NAME),
         os.path.join("pack", "manifest.json"),
         os.path.join("examples", TOML_NAME),
+        "THIRD_PARTY_NOTICES.md",
+        os.path.join("LICENSES", "ReXGlue-LICENSE.txt"),
     ]
     if not args.no_python:
         required.append(os.path.join("python", "python.exe"))

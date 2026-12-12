@@ -133,7 +133,9 @@ def main(argv: list[str] | None = None) -> int:
                      "payload/pack/manifest.json", "payload/python/python.exe",
                      "payload/tools/builder/build_game.py",
                      "payload/tools/switch_language.ps1",
-                     "payload/tools/ru/coalx.py"):
+                     "payload/tools/ru/coalx.py",
+                     "payload/THIRD_PARTY_NOTICES.md",
+                     "payload/LICENSES/ReXGlue-LICENSE.txt"):
             if name not in listing:
                 raise SystemExit("error: archive is missing %s" % name)
 

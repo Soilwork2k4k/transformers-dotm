@@ -17,10 +17,10 @@ standard release wrapper; the exe inside it is not compressed again.
 | Game data | no `default.xex`, no full `*.xxx`, only delta patches |
 
 Exact sizes and SHA256 values are given in the release description. The
-published `DOTM_Setup.zip`: 91 931 032 bytes (87.7 MB), SHA256
-`3a1462db090802476c9acf36c8a773a7813588967f7f34a8a4a12a144c0e2271`.
-The enclosed `DOTM_Setup.exe`: 91 930 870 bytes (87.7 MB), SHA256
-`46ec7fe73ee739edae06d3b2c5417ddbfcff2da82004722f1d131386e3a93e72`.
+published `DOTM_Setup.zip`: 91 933 446 bytes (87.7 MB), SHA256
+`50a277e204ea05c749662758311ea2269567d790224bc1871e976f227eda03b9`.
+The enclosed `DOTM_Setup.exe`: 91 933 284 bytes (87.7 MB), SHA256
+`9e256cf49e51545d31d90a3ffe5cb75954c726ea2d78aebe4f5393f5b21a2900`.
 Verification:
 
 ```bat

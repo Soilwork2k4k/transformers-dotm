@@ -358,6 +358,23 @@ def duplicate_movies(out: str, log: Log) -> None:
     log("movie copies: %d" % count)
 
 
+def install_notices(out: str, log: Log) -> None:
+    copied = 0
+    for name in ("THIRD_PARTY_NOTICES.md", "THIRD_PARTY_NOTICES.ru.md"):
+        source = os.path.join(PROJECT, name)
+        if os.path.isfile(source):
+            shutil.copy2(source, os.path.join(out, name))
+            copied += 1
+    licenses = os.path.join(PROJECT, "LICENSES")
+    if os.path.isdir(licenses):
+        shutil.copytree(licenses, os.path.join(out, "LICENSES"), dirs_exist_ok=True)
+        copied += sum(len(names) for _, _, names in os.walk(licenses))
+    if copied:
+        log("third-party notices: %d file(s)" % copied)
+    else:
+        log("warning: third-party notices not found")
+
+
 def make_shortcut(out: str, log: Log) -> None:
     exe = os.path.join(out, "Binaries", PORT_EXE)
     if not os.path.isfile(exe):
@@ -497,6 +514,7 @@ def command_install(args) -> int:
         write_runtime_hashes(game_root, log)
         copy_port_tree(game_root, os.path.abspath(port_dir), args, log)
         install_language_switcher(game_root, log)
+        install_notices(game_root, log)
         duplicate_movies(game_root, log)
         if not args.no_shortcut:
             make_shortcut(game_root, log)
