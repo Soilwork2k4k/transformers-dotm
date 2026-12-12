@@ -1,0 +1,52 @@
+# Game data and derived assets - never commit these
+*.xex
+*.xex.*
+*.xxx
+*.iso
+*.int
+*.RUS
+*.rus
+Coalesced.ini
+RU_Pack/
+payload/
+tools/builder/pack/
+game/
+assets/*.ico
+assets/*.png
+
+# Build outputs
+out/
+generated/
+dist/
+build/
+*.dll
+*.lib
+*.obj
+*.pdb
+*.ilk
+*.exp
+*.exe
+!tools/installer/DotmSetup.exe
+DOTM_Setup*.exe
+DOTM_Setup*.7z
+DOTM_Setup*.zip
+
+# Runtime and local files
+*.log
+logs/
+texture_quality.cfg
+*.bak
+*.bak.*
+*.tmp
+*.tmp.*
+
+# Python
+__pycache__/
+*.py[cod]
+
+# Editors and OS
+.vs/
+.vscode/
+.idea/
+Thumbs.db
+desktop.ini

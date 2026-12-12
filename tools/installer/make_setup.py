@@ -1,0 +1,176 @@
+#!/usr/bin/env python3
+"""Assemble a self-extracting DOTM setup from a payload and the launcher.
+
+The archive contains DotmSetup.exe at its root and the payload folder next to
+it. The payload carries the prebuilt port, the delta pack, the installer
+scripts and a small Python runtime, but no game image or default.xex. The
+7-Zip SFX prefix is prepended so the result is a single .exe that unpacks to a
+temporary folder and runs DotmSetup.exe.
+
+Example:
+    py -3 tools/installer/make_setup.py --payload payload --out DOTM_Setup.exe
+
+Requires 7-Zip (7z.exe). Pass --sevenzip if it is not on PATH.
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+DEFAULT_LAUNCHER = os.path.join(HERE, "DotmSetup.exe")
+DEFAULT_PREFIX = os.path.join(HERE, "sfx_prefix.bin")
+ARCHIVE_NAME = "payload.7z"
+
+
+def find_7z(explicit: str | None) -> str:
+    candidates = [explicit, os.environ.get("SEVENZIP"), shutil.which("7z"),
+                  shutil.which("7za"),
+                  r"C:\Program Files\7-Zip\7z.exe",
+                  r"C:\Program Files (x86)\7-Zip\7z.exe"]
+    for candidate in candidates:
+        if candidate and os.path.isfile(candidate):
+            return candidate
+    raise SystemExit("error: 7z.exe not found; install 7-Zip or pass --sevenzip")
+
+
+def run(cmd: list[str], cwd: str | None = None) -> subprocess.CompletedProcess:
+    result = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True)
+    if result.returncode != 0:
+        sys.stderr.write(result.stdout)
+        sys.stderr.write(result.stderr)
+        raise SystemExit("error: command failed (%d): %s"
+                         % (result.returncode, " ".join(cmd)))
+    return result
+
+
+def file_hash(path: str, name: str) -> str:
+    digest = hashlib.new(name)
+    with open(path, "rb") as handle:
+        for chunk in iter(lambda: handle.read(1 << 20), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--payload", required=True,
+                        help="payload folder made by tools/make_payload.py")
+    parser.add_argument("--launcher", default=DEFAULT_LAUNCHER,
+                        help="DotmSetup.exe (default: next to this script)")
+    parser.add_argument("--prefix", default=DEFAULT_PREFIX,
+                        help="7-Zip SFX prefix (default: next to this script)")
+    parser.add_argument("--out", default="DOTM_Setup.exe", help="output setup")
+    parser.add_argument("--zip-out",
+                        help="companion zip with the setup (default: <out>.zip)")
+    parser.add_argument("--no-zip", action="store_true",
+                        help="do not create the companion zip")
+    parser.add_argument("--sevenzip", help="path to 7z.exe")
+    parser.add_argument("--force", action="store_true",
+                        help="overwrite the output file if it exists")
+    parser.add_argument("--keep-staging", action="store_true",
+                        help="keep the temporary staging folder")
+    args = parser.parse_args(argv)
+
+    payload = os.path.abspath(args.payload)
+    launcher = os.path.abspath(args.launcher)
+    prefix_path = os.path.abspath(args.prefix)
+    out = os.path.abspath(args.out)
+
+    if not os.path.isdir(payload):
+        raise SystemExit("error: payload not found: %s" % payload)
+    for required in (os.path.join("port", "transformers_dotm.exe"),
+                     os.path.join("port", "transformers_dotm.toml"),
+                     os.path.join("pack", "manifest.json"),
+                     os.path.join("tools", "builder", "build_game.py"),
+                     os.path.join("python", "python.exe")):
+        if not os.path.isfile(os.path.join(payload, required)):
+            raise SystemExit("error: payload is missing %s" % required)
+    if os.path.exists(os.path.join(payload, "xex", "default.xex")):
+        raise SystemExit("error: payload contains default.xex; the setup must not ship it")
+    if not os.path.isfile(launcher):
+        raise SystemExit("error: launcher not found: %s" % launcher)
+    if not os.path.isfile(prefix_path):
+        raise SystemExit("error: SFX prefix not found: %s" % prefix_path)
+    if os.path.exists(out) and not args.force:
+        raise SystemExit("error: %s already exists (use --force)" % out)
+
+    zip_out = None
+    if not args.no_zip:
+        zip_out = (os.path.abspath(args.zip_out) if args.zip_out
+                   else os.path.splitext(out)[0] + ".zip")
+        if os.path.normcase(zip_out) == os.path.normcase(out):
+            raise SystemExit("error: --zip-out must differ from --out")
+        if os.path.exists(zip_out) and not args.force:
+            raise SystemExit("error: %s already exists (use --force)" % zip_out)
+        if not os.path.isdir(os.path.dirname(zip_out)):
+            raise SystemExit("error: output folder not found: %s"
+                             % os.path.dirname(zip_out))
+
+    prefix = open(prefix_path, "rb").read()
+    if b";!@Install@!UTF-8!" not in prefix or b'RunProgram="DotmSetup.exe"' not in prefix:
+        raise SystemExit("error: %s does not look like the DotmSetup SFX prefix"
+                         % prefix_path)
+
+    sevenzip = find_7z(args.sevenzip)
+    staging = tempfile.mkdtemp(prefix="dotm_setup_")
+    try:
+        shutil.copy2(launcher, os.path.join(staging, "DotmSetup.exe"))
+        shutil.copytree(payload, os.path.join(staging, "payload"))
+        archive = os.path.join(staging, ARCHIVE_NAME)
+
+        run([sevenzip, "a", "-t7z", "-mx=9", "-ms=on", archive,
+             "DotmSetup.exe", "payload"], cwd=staging)
+        result = run([sevenzip, "l", "-ba", archive])
+        listing = result.stdout.replace("\\", "/")
+        for name in ("DotmSetup.exe", "payload/port/transformers_dotm.exe",
+                     "payload/pack/manifest.json", "payload/python/python.exe",
+                     "payload/tools/builder/build_game.py",
+                     "payload/tools/switch_language.ps1",
+                     "payload/tools/ru/coalx.py"):
+            if name not in listing:
+                raise SystemExit("error: archive is missing %s" % name)
+
+        with open(out, "wb") as handle:
+            handle.write(prefix)
+            with open(archive, "rb") as source:
+                shutil.copyfileobj(source, handle, 1 << 20)
+
+        run([sevenzip, "t", out])
+
+        size = os.path.getsize(out)
+        print("setup: %s" % out)
+        print("size:  %d bytes (%.1f MB)" % (size, size / 1048576.0))
+        print("md5:   %s" % file_hash(out, "md5"))
+        print("sha256:%s" % file_hash(out, "sha256"))
+
+        if zip_out:
+            if os.path.exists(zip_out):
+                os.remove(zip_out)
+            out_dir = os.path.dirname(out) or os.getcwd()
+            run([sevenzip, "a", "-tzip", "-mx=0", zip_out,
+                 os.path.basename(out)], cwd=out_dir)
+            result = run([sevenzip, "l", "-ba", zip_out])
+            if os.path.basename(out) not in result.stdout.replace("\\", "/"):
+                raise SystemExit("error: zip is missing %s" % os.path.basename(out))
+            zip_size = os.path.getsize(zip_out)
+            print("zip:   %s" % zip_out)
+            print("zip size:  %d bytes (%.1f MB)"
+                  % (zip_size, zip_size / 1048576.0))
+            print("zip sha256:%s" % file_hash(zip_out, "sha256"))
+        return 0
+    finally:
+        if args.keep_staging:
+            print("staging kept: %s" % staging)
+        else:
+            shutil.rmtree(staging, ignore_errors=True)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
