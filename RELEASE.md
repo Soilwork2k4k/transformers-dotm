@@ -115,9 +115,9 @@ Windows 10 (1909+)/11 x64, CPU с AVX, GPU с Direct3D 12, 8 ГБ ОЗУ,
 ## Установка
 1. Скачайте DOTM_Setup.zip и распакуйте.
 2. Проверьте SHA256 архива:
-   `ff7268fb6c2eadab1cda2fc65ec2cfa58ebadbc6bfe7f0c0f873416f02f798c9`.
+   `3a1462db090802476c9acf36c8a773a7813588967f7f34a8a4a12a144c0e2271`.
    SHA256 установщика внутри:
-   `2bdcb8c3f1b8b74e53b9504d23357ea65804fd00d66b94e4efbfd6d7bf2f499f`.
+   `46ec7fe73ee739edae06d3b2c5417ddbfcff2da82004722f1d131386e3a93e72`.
 3. Запустите DOTM_Setup.exe, укажите свой ISO Xbox 360 и пустую папку
    установки.
 4. Запустите ярлык на рабочем столе.

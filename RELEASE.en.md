@@ -114,9 +114,9 @@ about 10 GB of free space. Python, 7-Zip and Visual C++ are not required.
 ## Installation
 1. Download DOTM_Setup.zip and unpack it.
 2. Verify the SHA256 of the archive:
-   `ff7268fb6c2eadab1cda2fc65ec2cfa58ebadbc6bfe7f0c0f873416f02f798c9`.
+   `3a1462db090802476c9acf36c8a773a7813588967f7f34a8a4a12a144c0e2271`.
    SHA256 of the installer inside:
-   `2bdcb8c3f1b8b74e53b9504d23357ea65804fd00d66b94e4efbfd6d7bf2f499f`.
+   `46ec7fe73ee739edae06d3b2c5417ddbfcff2da82004722f1d131386e3a93e72`.
 3. Run DOTM_Setup.exe, specify your Xbox 360 ISO and an empty installation
    folder.
 4. Launch the desktop shortcut.

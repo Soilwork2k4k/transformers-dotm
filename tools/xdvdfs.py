@@ -1,8 +1,9 @@
 """Read Xbox 360 XDVDFS images (ISO or extracted folder).
 
-Xbox 360 discs use an XDVDFS filesystem.  XGD2/XGD3 images additionally carry
-a video partition, so the filesystem starts at 0xFD90000; the volume
-descriptor lives at partition+0x10000 and the root directory sector follows it.
+Xbox 360 discs use an XDVDFS filesystem.  XSF and trimmed images start the
+partition at 0, while full XGD2/XGD3 images additionally carry a video
+partition at 0xFD90000; the volume descriptor lives at partition+0x10000 and
+the root directory sector follows it.
 
 This module extracts files without external tools, which keeps the installer
 self-contained.  All offsets are little-endian.
@@ -36,12 +37,9 @@ class Xdvdfs:
         self.root_sector, self.root_size = struct.unpack_from("<II", vd, 0x14)
 
     def _find_partition(self) -> int:
-        self._handle.seek(0)
-        if self._handle.read(4) == b"XSF\x1a":
-            raise ValueError(
-                "%s is an XSF container, not a raw Xbox 360 ISO; "
-                "unpack it to a raw ISO first" % self.path)
-        for base in (0x10000, XGD_PARTITION):
+        # XSF, XGD1/2/3 and trimmed images place the volume descriptor at
+        # 0x10000; XGD2/3 also carry a video partition in front of it.
+        for base in (0, 0x10000, XGD_PARTITION):
             self._handle.seek(base + 0x10000)
             if self._handle.read(20) == MAGIC:
                 return base
@@ -52,7 +50,7 @@ class Xdvdfs:
                 return base
         raise ValueError(
             "XDVDFS volume descriptor not found in %s; a raw Xbox 360 ISO is "
-            "required (unpack GoD/XSF containers first)" % self.path)
+            "required (unpack GoD containers first)" % self.path)
 
     def _read(self, sector: int, size: int) -> bytes:
         self._handle.seek(self.partition + sector * SECTOR)

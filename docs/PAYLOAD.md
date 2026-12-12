@@ -17,10 +17,10 @@
 | Игровые данные | нет `default.xex`, нет полных `*.xxx`, только delta-патчи |
 
 Точные размеры и SHA256 указаны в описании релиза. Публикуемый
-`DOTM_Setup.zip`: 91 908 472 байт (87,7 МБ), SHA256
-`ff7268fb6c2eadab1cda2fc65ec2cfa58ebadbc6bfe7f0c0f873416f02f798c9`.
-Вложенный `DOTM_Setup.exe`: 91 908 310 байт (87,7 МБ), SHA256
-`2bdcb8c3f1b8b74e53b9504d23357ea65804fd00d66b94e4efbfd6d7bf2f499f`.
+`DOTM_Setup.zip`: 91 931 032 байт (87,7 МБ), SHA256
+`3a1462db090802476c9acf36c8a773a7813588967f7f34a8a4a12a144c0e2271`.
+Вложенный `DOTM_Setup.exe`: 91 930 870 байт (87,7 МБ), SHA256
+`46ec7fe73ee739edae06d3b2c5417ddbfcff2da82004722f1d131386e3a93e72`.
 Проверка:
 
 ```bat

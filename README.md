@@ -185,7 +185,7 @@ and recalculates `dotm_runtime.ini`. Details, language codes and limitations:
 | English interface | `Startup_RUS.xxx`, `Coalesced.RUS` missing or `user_language` is not 12 | run `py -3 tools\check_ru.py --game-root "<game>"` |
 | Squares instead of letters | Cyrillic fonts are missing | check `Startup_int.xxx`, `TransGame.xxx`, `UI_TransEngineFonts_p.xxx` |
 | Black screen / no window | no D3D12, an old driver, missing DLLs | update the driver, check `Binaries\*.dll`, run from `Binaries` |
-| The installer does not see the ISO | a folder or a damaged image was selected instead of an ISO; GoD/XSF container | point it to a full raw Xbox 360 ISO; unpack GoD/XSF first |
+| The installer does not see the ISO | a folder or a damaged image was selected instead of an ISO; GoD container | point it to a full raw Xbox 360 ISO (ISO/XSF/XGD are supported); unpack GoD first |
 | The installation was interrupted | not enough space or antivirus | free up space, check `%TEMP%\DotmSetup.log` |
 | Graphics settings are not saved | the game folder is read-only / antivirus | run as administrator, check permissions; log `%TEMP%\dotm_menu.log`, see [docs/GRAPHICS.en.md](docs/GRAPHICS.en.md) |
 | `SwitchLanguage.cmd` does not work | the game is in a protected folder or `_lang_stock`/`_lang_rus` were deleted | run as administrator; if the backups were deleted, reinstall the game |
