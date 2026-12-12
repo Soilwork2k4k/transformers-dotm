@@ -245,6 +245,8 @@ examples/                шаблон transformers_dotm.toml
 - [docs/LANGUAGE.md](docs/LANGUAGE.md) — смена языка и ограничения.
 - [docs/PATCHES.md](docs/PATCHES.md) — правки xex, `.xxx` и runtime-патчи.
 - [docs/LEGAL.md](docs/LEGAL.md) — правовая граница и распространение.
+- [THIRD_PARTY_NOTICES.ru.md](THIRD_PARTY_NOTICES.ru.md) — лицензии и
+  уведомления сторонних компонентов.
 - [RELEASE.md](RELEASE.md) — как выложить проект и релиз на GitHub.
 
 ## Благодарности
@@ -256,5 +258,6 @@ examples/                шаблон transformers_dotm.toml
 ## Лицензия
 
 Собственный код и скрипты — MIT, см. [LICENSE](LICENSE). Сторонние
-компоненты остаются под своими лицензиями. Игровые данные не входят в
-git-репозиторий и не покрываются MIT.
+компоненты остаются под своими лицензиями; см.
+[THIRD_PARTY_NOTICES.ru.md](THIRD_PARTY_NOTICES.ru.md) и [`LICENSES/`](LICENSES/).
+Игровые данные не входят в git-репозиторий и не покрываются MIT.

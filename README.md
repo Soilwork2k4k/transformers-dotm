@@ -251,6 +251,8 @@ examples/                transformers_dotm.toml template
   limitations.
 - [docs/PATCHES.en.md](docs/PATCHES.en.md) — xex, `.xxx` and runtime patches.
 - [docs/LEGAL.en.md](docs/LEGAL.en.md) — legal boundary and distribution.
+- [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) — third-party licenses and
+  notices.
 - [RELEASE.en.md](RELEASE.en.md) — how to publish the project and a release on
   GitHub.
 
@@ -263,5 +265,6 @@ examples/                transformers_dotm.toml template
 ## License
 
 Own code and scripts are MIT, see [LICENSE](LICENSE). Third-party components
-remain under their own licenses. Game data is not part of the git repository
-and is not covered by MIT.
+remain under their own licenses; see
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) and [`LICENSES/`](LICENSES/).
+Game data is not part of the git repository and is not covered by MIT.
