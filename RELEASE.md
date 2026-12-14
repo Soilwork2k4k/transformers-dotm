@@ -9,50 +9,50 @@
 
 | Куда | Что |
 |---|---|
-| git-репозиторий | `src/`, `tools/` (кроме `tools/builder/pack`), `docs/`, `examples/`, `assets/` (без иконок), `CMakeLists.txt`, `CMakePresets.json`, `build.cmd`, `check_env.cmd`, `LICENSE`, `README.md`, `README.ru.md`, `RELEASE.md`, `tools/installer/DotmSetup.cs`, `build_launcher.py`, `sfx_prefix.bin` |
+| git-репозиторий | `src/`, `tools/` (кроме `tools/builder/pack`), `docs/`, `examples/`, `assets/` (без иконок), `CMakeLists.txt`, `CMakePresets.json`, `build.cmd`, `check_env.cmd`, `LICENSE`, `README.md`, `README.ru.md`, `README_INSTALLER*.md`, `RELEASE.md`, `tools/installer/DotmSetup.cs`, `build_launcher.py`, `make_setup.py`, `sfx_prefix.bin`, `tools/make_installer.py`, `tools/builder/make_ruplan.py` |
 | | `tools/switch_language.ps1` и `docs/LANGUAGE.md` — смена языка |
-| GitHub Release (asset) | `DOTM_Setup.zip` — внутри `DOTM_Setup.exe`, а в нём `payload` с портом, delta-пакком и русской локализацией |
-| Никуда | ISO, `default.xex`, `*.xxx`, `Coalesced.*`, `payload/`, `tools/builder/pack/`, `dist/`, собранные exe/DLL |
+| GitHub Release (asset) | `DOTM_Installer.zip` — внутри `DOTM_Installer.exe`, а в нём `payload` с портом, планом локализации `ruplan`, Python и скриптами |
+| Никуда | ISO, `default.xex`, `*.xxx`, `Coalesced.*`, `payload/`, `payload_builder/`, `ruplan/`, `tools/builder/pack/`, `dist/`, `dist_installer/`, `dist_builder/`, собранные exe/DLL |
 
 В git-репозитории **нет игровых данных**. `DotmSetup.exe` в
 `tools/installer` — только лаунчер без игровых файлов. Всё производное от
 игры лежит в Release-ассете. Правовая сторона описана в
 [docs/LEGAL.md](docs/LEGAL.md).
 
-`.gitignore` уже исключает игровые файлы, `payload/`, `tools/builder/pack/`,
-`dist/`, `out/`, `generated/` и собранные exe. Перед коммитом проверьте:
+`.gitignore` уже исключает игровые файлы, `payload/`, `payload_builder/`,
+`ruplan/`, `tools/builder/pack/`, `dist/`, `dist_installer/`, `dist_builder/`,
+`out/`, `generated/` и собранные exe. Перед коммитом проверьте:
 
 ```bat
 git status
-git check-ignore -v payload dist out generated tools\builder\pack
+git check-ignore -v payload payload_builder dist dist_installer dist_builder out generated tools\builder\pack
 ```
 
 ## 2. Проверка перед публикацией
 
 1. Соберите порт по [docs/BUILD.md](docs/BUILD.md).
-2. Соберите payload по [docs/PAYLOAD.md](docs/PAYLOAD.md):
+2. Соберите установщик по [docs/PAYLOAD.md](docs/PAYLOAD.md):
 
    ```bat
-   py -3 tools\make_payload.py --port-dir "out\build\win-amd64\Release" --out payload
-   py -3 tools\installer\build_launcher.py
-   py -3 tools\installer\make_setup.py --payload payload --out dist\DOTM_Setup.exe
+   py -3 tools\make_installer.py --port-dir "out\build\win-amd64\Release"
    ```
 
 3. Проверьте оба артефакта и хэши:
 
    ```bat
-   certutil -hashfile dist\DOTM_Setup.zip SHA256
-   7z t dist\DOTM_Setup.zip
-   7z l dist\DOTM_Setup.zip
-   7z x dist\DOTM_Setup.zip -ocheck
-   certutil -hashfile check\DOTM_Setup.exe SHA256
-   7z t check\DOTM_Setup.exe
-   7z l check\DOTM_Setup.exe
+   certutil -hashfile dist_installer\DOTM_Installer.zip SHA256
+   7z t dist_installer\DOTM_Installer.zip
+   7z l dist_installer\DOTM_Installer.zip
+   7z x dist_installer\DOTM_Installer.zip -ocheck
+   certutil -hashfile check\DOTM_Installer.exe SHA256
+   7z t check\DOTM_Installer.exe
+   7z l check\DOTM_Installer.exe
    ```
 
-   В ZIP должен быть один `DOTM_Setup.exe`. Внутри него не должно быть
+   В ZIP должен быть один `DOTM_Installer.exe`. Внутри него не должно быть
    `payload/xex/default.xex`, полных `*.xxx` или `Coalesced.*`. Только порт,
-   delta-патчи, Python и скрипты.
+   `ruplan`, Python, лицензии и скрипты. Размеры и SHA256 сверьте с
+   `dist_installer\SHA256SUMS.txt`.
 
 4. Установите игру из собранного setup в чистую папку и прогоните:
 
@@ -95,7 +95,7 @@ git push -u origin main
 1. Откройте **Releases → Draft a new release**.
 2. Tag: например `v1.0`.
 3. Title: `Transformers: Dark of the Moon — PC-порт (RU)`.
-4. Прикрепите `DOTM_Setup.zip` как asset (не коммитьте его в git).
+4. Прикрепите `DOTM_Installer.zip` как asset (не коммитьте его в git).
 5. Вставьте описание (можно взять шаблон ниже) и опубликуйте.
 
 GitHub сам добавит к релизу `Source code (zip)` и `Source code (tar.gz)` —
@@ -113,13 +113,14 @@ Windows 10 (1909+)/11 x64, CPU с AVX, GPU с Direct3D 12, 8 ГБ ОЗУ,
 около 10 ГБ свободного места. Python, 7-Zip и Visual C++ не нужны.
 
 ## Установка
-1. Скачайте DOTM_Setup.zip и распакуйте.
+1. Скачайте DOTM_Installer.zip и распакуйте.
 2. Проверьте SHA256 архива:
-   `50a277e204ea05c749662758311ea2269567d790224bc1871e976f227eda03b9`.
+   `6b25caec8571ad74fd04122cfb7968d2b130037ef327c49a99f76517feaf954a`.
    SHA256 установщика внутри:
-   `9e256cf49e51545d31d90a3ffe5cb75954c726ea2d78aebe4f5393f5b21a2900`.
-3. Запустите DOTM_Setup.exe, укажите свой ISO Xbox 360 и пустую папку
-   установки.
+   `e86af89adb2436b032b9abc2d31fac1c3265bf2802a59ef667464dc5dd577adc`.
+3. Запустите DOTM_Installer.exe, выберите язык окна, укажите свой ISO
+   Xbox 360 и пустую папку установки, затем выберите русскую локализацию
+   или оригинальные файлы.
 4. Запустите ярлык на рабочем столе.
 
 Нужна собственная легальная копия игры. ISO в релиз не входит.
@@ -136,23 +137,22 @@ Windows 10 (1909+)/11 x64, CPU с AVX, GPU с Direct3D 12, 8 ГБ ОЗУ,
 
 ## 5. Риски
 
-- Release-ассет содержит перекомпилированный код игры, delta-патчи
-  игровых файлов и локализацию. Это производные игровых данных;
+- Release-ассет содержит перекомпилированный код игры, план локализации
+  `ruplan` и производные игровых файлов. Это производные игровых данных;
   правообладатель может отправить DMCA-жалобу, а GitHub — скрыть релиз или
   заблокировать аккаунт.
 - Безопаснее публиковать только исходники и инструменты, а спорные файлы
   не выкладывать. Решение принимает владелец репозитория.
-- Не добавляйте в git ISO, `default.xex`, `payload`, `tools/builder/pack` и
-  `dist` — даже в истории коммитов. Если они уже попали в историю,
-  перепишите её до публикации.
+- Не добавляйте в git ISO, `default.xex`, `payload`, `payload_builder`,
+  `ruplan`, `tools/builder/pack`, `dist` и `dist_installer` — даже в истории
+  коммитов. Если они уже попали в историю, перепишите её до публикации.
 - Ссылки на сторонние образы игры не публикуйте.
 
 ## 6. Обновление релиза
 
 При изменении порта или локализации:
 
-1. пересоберите payload и setup (скрипт создаст и ZIP);
-2. обновите SHA256 архива и вложенного exe в описании релиза и
-   `docs/PAYLOAD.md`;
+1. пересоберите установщик (скрипт создаст exe, ZIP и `SHA256SUMS.txt`);
+2. обновите SHA256 в описании релиза и `docs/PAYLOAD.md`;
 3. замените asset в существующем релизе или выпустите новый тег;
 4. не меняйте уже опубликованный тег без необходимости.

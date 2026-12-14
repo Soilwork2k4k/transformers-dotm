@@ -4,78 +4,80 @@
 
 ## 1. Что скачивает игрок
 
-В разделе **Releases** лежит `DOTM_Setup.zip`; внутри — один файл,
-`DOTM_Setup.exe`. Это самораспаковывающийся 7-Zip SFX-архив с внутренним
+В разделе **Releases** лежит `DOTM_Installer.zip`; внутри — один файл,
+`DOTM_Installer.exe`. Это самораспаковывающийся 7-Zip SFX-архив с внутренним
 лаунчером `DotmSetup.exe` и папкой `payload`. ZIP — стандартная обёртка
 релиза; повторно exe в нём не сжимается.
 
 | Параметр | Значение |
 |---|---|
-| В ZIP | `DOTM_Setup.exe` (один файл) |
-| Внутри exe | `DotmSetup.exe` + `payload/` (около 750 файлов) |
-| Payload в распакованном виде | около 200 МБ |
-| Игровые данные | нет `default.xex`, нет полных `*.xxx`, только delta-патчи |
+| В ZIP | `DOTM_Installer.exe` (один файл) |
+| Внутри exe | `DotmSetup.exe` + `payload/` (775 файлов, 70 папок) |
+| Payload в распакованном виде | около 145 МБ |
+| Игровые данные | нет `default.xex`, нет полных `*.xxx`, нет `Coalesced.*`; локализация — план `ruplan` |
 
-Точные размеры и SHA256 указаны в описании релиза. Публикуемый
-`DOTM_Setup.zip`: 91 933 446 байт (87,7 МБ), SHA256
-`50a277e204ea05c749662758311ea2269567d790224bc1871e976f227eda03b9`.
-Вложенный `DOTM_Setup.exe`: 91 933 284 байт (87,7 МБ), SHA256
-`9e256cf49e51545d31d90a3ffe5cb75954c726ea2d78aebe4f5393f5b21a2900`.
+Точные размеры и SHA256 лежат в `SHA256SUMS.txt` рядом с установщиком.
+Текущая сборка: `DOTM_Installer.exe` — 29 321 807 байт (28,0 МБ), SHA256
+`e86af89adb2436b032b9abc2d31fac1c3265bf2802a59ef667464dc5dd577adc`;
+`DOTM_Installer.zip` — 29 321 977 байт (28,0 МБ), SHA256
+`6b25caec8571ad74fd04122cfb7968d2b130037ef327c49a99f76517feaf954a`.
 Проверка:
 
 ```bat
-certutil -hashfile DOTM_Setup.zip SHA256
-7z l DOTM_Setup.zip
-7z x DOTM_Setup.zip -osetup
-certutil -hashfile setup\DOTM_Setup.exe SHA256
-7z l setup\DOTM_Setup.exe
-7z t setup\DOTM_Setup.exe
+certutil -hashfile DOTM_Installer.zip SHA256
+7z l DOTM_Installer.zip
+7z x DOTM_Installer.zip -osetup
+certutil -hashfile setup\DOTM_Installer.exe SHA256
+7z l setup\DOTM_Installer.exe
+7z t setup\DOTM_Installer.exe
 ```
 
 Внутри служебного `DotmSetup.exe` игровых данных нет. В SFX-файле лежит
-`payload` с перекомпилированным портом, delta-пакком и русскими правками.
-Это производные игровых данных; см. [LEGAL.md](LEGAL.md). Установщик не
-подписан, поэтому SmartScreen может предупредить.
+`payload` с перекомпилированным портом, планом локализации `ruplan` и
+инструментами установки. Это производные игровых данных; см. [LEGAL.md](LEGAL.md).
+Установщик не подписан, поэтому SmartScreen может предупредить.
 
 ## 2. Состав payload
 
 | Папка | Содержимое |
 |---|---|
 | `payload/python/` | компактный Python 3.14: интерпретатор, DLL и стандартная библиотека |
-| `payload/tools/` | `builder/build_game.py`, `builder/delta.py`, `builder/port_files.py`, `builder/toolchain.py`, `check_ru.py`, `update_runtime_hashes.py`, `switch_language.ps1`, `ru/coalx.py`, `xdvdfs.py` |
+| `payload/tools/` | `builder/build_game.py`, `builder/port_files.py`, `builder/delta.py`, `builder/toolchain.py`, `builder/ui_strings.py`, `builder/ruplan.py`, `check_ru.py`, `xdvdfs.py`, `switch_language.ps1`, `ru/coalx.py`, `ru/pkg.py`, `ru/lzo1x.py`, `ru/subsrewrite.py`, `ru/upkprops.py` |
 | `payload/port/` | `transformers_dotm.exe`, `rex*.dll`, SDL3/Tracy, MSVC runtime, `transformers_dotm.toml`; `dotm.ico`, если есть в сборке (иначе берётся из `assets/`). `texture_quality.cfg` в payload нет — его создаёт сам порт при первом изменении качества текстур |
-| `payload/pack/` | `manifest.json` и 100 delta-патчей |
+| `payload/ruplan/` | `manifest.json` и компактные данные локализации: 93 таблицы субтитров, 4 набора правок UI/шрифтов, 2 набора правок `Coalesced`, правка `Startup_RUS.xxx` |
 | `payload/examples/` | шаблон `transformers_dotm.toml` |
-| `payload/assets/` | README и необязательная иконка |
+| `payload/LICENSES/`, notices | лицензии ReXGlue, SDL3, Tracy, Python, 7-Zip и уведомления |
 
-`payload/pack` не содержит полных игровых файлов. Каждый патч — это дельта
-между стоковым файлом из вашего ISO и русской версией; новые файлы
-(`Startup_RUS.xxx`, `Coalesced.RUS`) хранятся в патче как сжатый литерал.
-Поэтому setup нельзя использовать без вашего ISO.
+`ruplan` не содержит полных игровых файлов: только переводы, правки
+шрифтов и UI, а также SHA256 стоковых и целевых файлов для проверки.
+При установке план применяется к файлам из вашего ISO; при несовпадении
+хэшей установка останавливается. Поэтому setup нельзя использовать без
+вашего ISO.
 
 ## 3. Что делает установщик
 
-1. Проверяет, что папка установки пуста или не существует.
-2. Читает ISO через XDVDFS, находит XGD-раздел и корневую директорию.
-3. Извлекает файлы игры (около 2331 файла), пропуская `$SystemUpdate`.
+1. Спрашивает язык окна (русский или английский) и версию игры: русская
+   локализация или оригинальные языковые файлы.
+2. Проверяет, что папка установки пуста или не существует.
+3. Читает ISO через XDVDFS, находит XGD-раздел и корневую директорию.
+4. Извлекает файлы игры (около 2331 файла), пропуская `$SystemUpdate`.
    `default.xex` остаётся ровно таким, каким был в ISO.
-4. Сохраняет стоковые шрифты и 93 изменённых пакета субтитров в
-   `<игра>/TransGame/CookedXenon/_lang_stock/`.
-5. Применяет `payload/pack` к `<игра>/TransGame`: русские `Coalesced.ini`,
-   `Coalesced.RUS`, `Startup_RUS.xxx`, шрифты и 93 пакета субтитров.
-6. Сохраняет русские версии тех же файлов в `_lang_rus/` (на NTFS —
-   жёсткими ссылками).
-7. Считает SHA1 установленных `Coalesced.ini` и `Coalesced.int` и пишет их в
+5. В русском режиме сохраняет стоковые языковые файлы в
+   `<игра>/TransGame/CookedXenon/_lang_stock/`, применяет `payload/ruplan`
+   (субтитры, UI-пакеты, шрифты, `Coalesced.ini`/`.int`, `Startup_RUS.xxx`)
+   и сохраняет результат в `_lang_rus/` (на NTFS — жёсткими ссылками).
+   В режиме оригинала языковые файлы не меняются.
+6. Считает SHA1 установленных `Coalesced.ini` и `Coalesced.int` и пишет их в
    `<игра>/dotm_runtime.ini`.
-8. Копирует `payload/port/*` в `<игра>/Binaries/`. Из шаблона создаётся
+7. Копирует `payload/port/*` в `<игра>/Binaries/`. Из шаблона создаётся
    `Binaries/transformers_dotm.toml` с заменой `{{GAME_ROOT}}` на реальный
-   путь и `user_language = 12`.
-9. Копирует в корень игры `SwitchLanguage.ps1` и `SwitchLanguage.cmd` —
+   путь и нужным `user_language` (12 для русского, 1 для оригинала).
+8. Копирует в корень игры `SwitchLanguage.ps1` и `SwitchLanguage.cmd` —
    переключатель языка без переустановки.
-10. Дублирует ролики: для каждого `X.bik` создаёт `X_360.bik` и
-    `X_360_INT.bik` — их ищет PC-ветка.
-11. Создаёт ярлык на рабочем столе.
-12. Запускает `tools/check_ru.py` и пишет лог `%TEMP%\DotmSetup.log`;
+9. Дублирует ролики: для каждого `X.bik` создаёт `X_360.bik` и
+   `X_360_INT.bik` — их ищет PC-ветка.
+10. Создаёт ярлык на рабочем столе.
+11. Запускает `tools/check_ru.py` и пишет лог `%TEMP%\DotmSetup.log`;
     последняя строка — `RESULT: OK` или `RESULT: FAIL`.
 
 `default.xex` **не модифицируется** и не копируется из payload. Порт при
@@ -89,11 +91,13 @@ Coalesced из `dotm_runtime.ini`. Патч swap/present уже вкомпили
 ### Автоматический режим
 
 ```bat
-7z x DOTM_Setup.exe -osetup
-setup\DotmSetup.exe auto "<путь к ISO>" "<путь к папке установки>"
+7z x DOTM_Installer.exe -osetup
+setup\DotmSetup.exe auto "<путь к ISO>" "<путь к папке установки>" ru
 ```
 
-Лог: `%TEMP%\DotmSetup.log`. Код возврата 0 — успех.
+Последний аргумент — `ru` или `original`; по умолчанию `ru`. Язык окна
+можно задать заранее через `--lang ru` или `--lang en`. Лог:
+`%TEMP%\DotmSetup.log`. Код возврата 0 — успех.
 
 ### Смена языка
 
@@ -108,8 +112,8 @@ setup\DotmSetup.exe auto "<путь к ISO>" "<путь к папке устан
 
 Если не хотите запускать неподписанный SFX:
 
-1. Распакуйте `DOTM_Setup.zip` обычным ZIP-архиватором, затем
-   `DOTM_Setup.exe` любым 7-Zip.
+1. Распакуйте `DOTM_Installer.zip` обычным ZIP-архиватором, затем
+   `DOTM_Installer.exe` любым 7-Zip.
 2. Запустите встроенный сборщик с тем же Python, который лежит в payload:
 
    ```bat
@@ -117,10 +121,13 @@ setup\DotmSetup.exe auto "<путь к ISO>" "<путь к папке устан
    payload\python\python.exe payload\tools\builder\build_game.py install ^
        --iso "<путь к ISO>" ^
        --out "<путь к папке установки>" ^
-       --pack payload\pack ^
+       --ruplan payload\ruplan ^
+       --mode ru ^
        --port-dir payload\port ^
        --no-runtime --language 12
    ```
+
+   Для оригинальных файлов: `--mode original --language 1` (без `--ruplan`).
 
 3. Проверьте установку:
 
@@ -129,76 +136,49 @@ setup\DotmSetup.exe auto "<путь к ISO>" "<путь к папке устан
    ```
 
 `build_game.py` делает всё то же, что лаунчер: извлекает ISO, применяет
-delta-пак, копирует порт, пишет `dotm_runtime.ini`, дублирует ролики и
-проверяет результат.
+план локализации, копирует порт, пишет `dotm_runtime.ini`, дублирует
+ролики и проверяет результат.
 
-## 5. Сборка payload из исходников
+## 5. Сборка ruplan и установщика
 
-`payload` собирается из готовой сборки порта и уже созданного delta-пакка:
-
-```bat
-py -3 tools\make_payload.py ^
-    --port-dir "out\build\win-amd64\Release" ^
-    --pack tools\builder\pack ^
-    --out payload
-```
-
-Скрипт:
-
-- копирует exe, DLL и `dotm.ico`, если они есть в сборке порта (иконка
-  берётся из порта, затем из `assets/dotm.ico`);
-- добавляет DLL Visual C++ Runtime (автопоиск в Visual Studio, либо
-  `--runtime-dir`, либо `--no-runtime`);
-- создаёт `payload/port/transformers_dotm.toml` из
-  `examples/transformers_dotm.toml` с `{{GAME_ROOT}}` и `user_language = 12`;
-- копирует скрипты сборщика и проверки;
-- копирует компактный Python (`--no-python` — для локального теста с
-  системным Python);
-- копирует delta-пакк без `__pycache__`;
-- **не копирует** `default.xex`, ISO или полные игровые файлы.
-
-Delta-пакк создаётся отдельно из вашего ISO и подготовленного русского
+План локализации собирается из вашего ISO и подготовленного русского
 оверлея:
 
 ```bat
-py -3 tools\builder\make_pack.py --iso "<путь к ISO>" --target-root "<оверлей>" ^
-    --out tools\builder\pack
+py -3 tools\builder\make_ruplan.py --iso "<путь к ISO>" ^
+    --overlay "<оверлей>" --out payload_builder\ruplan
 ```
 
-## 6. Сборка установщика
-
-Сначала скомпилируйте лаунчер (нужен .NET Framework 4.x, он есть в Windows
-10/11):
+Установщик собирается одной командой из готовой сборки порта:
 
 ```bat
-py -3 tools\installer\build_launcher.py
-```
-
-Затем соберите SFX:
-
-```bat
-py -3 tools\installer\make_setup.py --payload payload --out dist\DOTM_Setup.exe
+py -3 tools\make_installer.py --port-dir "out\build\win-amd64\Release"
 ```
 
 Скрипт:
 
-1. копирует `DotmSetup.exe` и `payload` во временную папку;
-2. пакует в 7z (`-mx=9 -ms=on`, BCJ2);
-3. проверяет наличие `payload/port/transformers_dotm.exe`,
-   `payload/pack/manifest.json`, `payload/python/python.exe`,
-   `payload/tools/builder/build_game.py` и отсутствие `payload/xex/default.xex`;
-4. приклеивает SFX-префикс `sfx_prefix.bin`;
-5. проверяет готовый exe через `7z t`;
-6. создаёт рядом `DOTM_Setup.zip` с одним `DOTM_Setup.exe` (без повторного
-   сжатия, `-mx=0`) и проверяет его содержимое через `7z l`.
+- пересобирает лаунчер `tools\installer\build_launcher.py` (фон встроен
+  ресурсом `InstallBg`; `--skip-launcher` оставляет текущий exe);
+- готовит payload: порт с runtime DLL, `ruplan`, модули сборщика, Python
+  (`--no-python` — для локального теста с системным Python), лицензии;
+- вызывает `tools\installer\make_setup.py`, который пакует всё в 7z
+  (`-mx=9 -ms=on`), проверяет состав, приклеивает SFX-префикс
+  `sfx_prefix.bin` и создаёт `DOTM_Installer.zip` (без повторного сжатия);
+- проверяет отсутствие игровых данных и локальных путей в payload;
+- пишет `SHA256SUMS.txt`.
 
-Нужен 7-Zip (`7z.exe`) в `PATH` или `--sevenzip`. Флаг `--no-zip`
-отключает ZIP, `--zip-out` задаёт другое имя.
+Результат по умолчанию: `dist_installer\DOTM_Installer.exe`,
+`DOTM_Installer.zip` и `SHA256SUMS.txt`. Нужен 7-Zip (`7z.exe`) в `PATH`
+или `--sevenzip`.
 
-## 7. Целостность
+Старый delta-пак и сборка `make_payload.py` + `make_setup.py` сохранены для
+совместимости со старым `DOTM_Setup.exe`; текущий установщик использует
+`ruplan`.
 
-- SHA256 `DOTM_Setup.zip` и вложенного `DOTM_Setup.exe` — в описании
-  релиза.
+## 6. Целостность
+
+- Размеры и SHA256 `DOTM_Installer.exe`/`.zip` — в `SHA256SUMS.txt` и в
+  описании релиза.
 - `check_ru.py` проверяет наличие файлов, выбранный в TOML язык и
   соответствующие ему `Startup_*.xxx`/`Coalesced.*`, `Language=` в двух
   блоках `Coalesced.ini`, размер и сигнатуру стокового `default.xex`, а
@@ -212,9 +192,10 @@ payload может отличаться на несколько байт из-з
 этом случае сверяйте список файлов и хэши ключевых файлов, а не хэш exe
 или zip.
 
-## 8. Что не публиковать в git
+## 7. Что не публиковать в git
 
-`payload`, `tools/builder/pack`, `RU_Pack`, `dist`, `DOTM_Setup.exe` и
-`DOTM_Setup.zip` не коммитятся: в них производные игровых данных. Для
-GitHub используйте Release-ассет, а не коммит. См. [LEGAL.md](LEGAL.md) и
+`payload`, `payload_builder`, `dist_installer`, `dist_builder`, `dist`,
+`tools/builder/pack`, `ruplan`, `DOTM_Installer.exe` и `DOTM_Installer.zip`
+не коммитятся: в них производные игровых данных. Для GitHub используйте
+Release-ассет, а не коммит. См. [LEGAL.md](LEGAL.md) и
 [RELEASE.md](../RELEASE.md).

@@ -8,10 +8,12 @@ interface, subtitles and fonts. No official Russian edition of the game
 exists: the text, fonts and UI packages were prepared by hand.
 
 **For players:** a ready-made installer is available in the **Releases**
-section (`DOTM_Setup.zip`, which contains `DOTM_Setup.exe`). It extracts the
-game from your ISO, installs the port, adds the Russian language, creates a
+section (`DOTM_Installer.zip`, which contains `DOTM_Installer.exe`). It
+extracts the game from your ISO, installs the port and either applies the
+Russian localization or keeps the original language files; it also creates a
 shortcut and writes a log. `default.xex` stays stock: all the necessary
-patches are applied by the port in memory at launch.
+patches are applied by the port in memory at launch. Details:
+[README_INSTALLER.en.md](README_INSTALLER.en.md).
 
 > **The git repository contains no game data.** There is no `default.xex`, ISO,
 > `*.xxx`, `Coalesced.*`, prebuilt `payload` or compiled port exe. The
@@ -42,8 +44,10 @@ patches are applied by the port in memory at launch.
   checked), Cyrillic fonts.
 - Voice in cutscenes: a Russian dub does not exist, so the Russian mode uses
   the original English voice track (music and effects are unchanged).
-- Installer with automatic installation from an ISO into any folder: the path
-  is substituted into the TOML, the shortcut is created automatically.
+- Installer with automatic installation from an ISO into any folder, a choice
+  of the window language and the game version (Russian localization or
+  original files): the path is substituted into the TOML, the shortcut is
+  created automatically.
 - Language switching after installation: `SwitchLanguage.cmd` (Russian,
   English, German, French, Spanish, Italian).
 
@@ -70,34 +74,37 @@ PC.
 
 ### Steps
 
-1. Download `DOTM_Setup.zip` from **Releases** and unpack it.
+1. Download `DOTM_Installer.zip` from **Releases** and unpack it.
 2. Verify the checksum of the archive:
 
    ```bat
-   certutil -hashfile DOTM_Setup.zip SHA256
+   certutil -hashfile DOTM_Installer.zip SHA256
    ```
 
-   The SHA256 of the archive and of the contained `DOTM_Setup.exe` are listed
-   in the release description and in [docs/PAYLOAD.en.md](docs/PAYLOAD.en.md).
+   The SHA256 values are listed in `SHA256SUMS.txt` next to the installer.
 
 3. Optionally, verify the installer itself as well:
 
    ```bat
-   certutil -hashfile DOTM_Setup.exe SHA256
+   certutil -hashfile DOTM_Installer.exe SHA256
    ```
 
-4. Run `DOTM_Setup.exe`.
-5. Specify the game ISO and an empty installation folder, for example
+4. Run `DOTM_Installer.exe`.
+5. Choose the installer window language: Russian or English.
+6. Specify the game ISO and an empty installation folder, for example
    `<drive>\Games\Transformers Dark of the Moon`.
-6. Wait for the installation to finish and launch the desktop shortcut or
+7. Choose the game version: **Russian localization** or **original files**,
+   then click **Install**.
+8. Wait for the success message and launch the desktop shortcut or
    `<game>\Binaries\transformers_dotm.exe`.
 
 The installer automatically:
 
 - reads the ISO and extracts the game files;
 - **does not replace** `default.xex`: it stays exactly as it was in the ISO;
-- applies the Russian files (`Coalesced.ini`, `Coalesced.RUS`,
-  `Startup_RUS.xxx`, fonts, 93 modified subtitle packages);
+- in Russian mode applies the localization files from the `ruplan`
+  (`Coalesced.ini`, `Coalesced.RUS`, `Startup_RUS.xxx`, fonts, 93 modified
+  subtitle packages); in original mode keeps the stock language files;
 - installs the port into `Binaries` and substitutes the real path into the
   TOML;
 - writes the SHA1 of `Coalesced.ini`/`.int` into `dotm_runtime.ini` — the port
@@ -112,9 +119,11 @@ For a fully automatic installation without dialogs, unpack the release ZIP,
 then the SFX itself, and run the inner launcher:
 
 ```bat
-7z x DOTM_Setup.exe -osetup
-setup\DotmSetup.exe auto "<path to ISO>" "<path to installation folder>"
+7z x DOTM_Installer.exe -osetup
+setup\DotmSetup.exe auto "<path to ISO>" "<path to installation folder>" ru
 ```
+
+The last argument is `ru` or `original`; it defaults to `ru`.
 
 ## Default Controls
 
@@ -209,16 +218,16 @@ build.cmd
 The public installer already contains a ready-made port; players do not need
 to patch anything. In detail: [docs/BUILD.en.md](docs/BUILD.en.md).
 
-Building the payload and the installer:
+Building the installer:
 
 ```bat
-py -3 tools\make_payload.py --port-dir "out\build\win-amd64\Release" --out payload
-py -3 tools\installer\build_launcher.py
-py -3 tools\installer\make_setup.py --payload payload --out dist\DOTM_Setup.exe
+py -3 tools\make_installer.py --port-dir "out\build\win-amd64\Release"
 ```
 
-`make_setup.py` creates `dist\DOTM_Setup.exe` and, next to it,
-`dist\DOTM_Setup.zip` for publishing in Releases.
+`make_installer.py` builds the launcher, stages the payload with the port,
+`ruplan`, Python and licenses, then creates `dist_installer\DOTM_Installer.exe`,
+`DOTM_Installer.zip` and `SHA256SUMS.txt` next to it for publishing in
+Releases.
 
 ## Repository Structure
 
@@ -227,7 +236,9 @@ src/                     host: main, hooks, graphics menu bridge
 tools/
   builder/               install builder, delta pack, verification
   patch_xex.py           patches the decrypted xex for codegen (not for players)
-  make_payload.py        prepares the installer payload
+  make_payload.py        prepares the installer payload (delta pack)
+  make_installer.py      builds DOTM_Installer.exe + zip from ruplan
+  make_builder.py        builds the builder edition from sources
   check_ru.py            verifies the installation and the selected language
   switch_language.ps1    switches the language in an installed game
   configure_manifest.py  dump path in the ReXGlue manifest
@@ -242,6 +253,8 @@ examples/                transformers_dotm.toml template
 ## Documentation
 
 - [docs/BUILD.en.md](docs/BUILD.en.md) — building from sources.
+- [README_INSTALLER.en.md](README_INSTALLER.en.md) — installer,
+  requirements and automatic mode.
 - [docs/GRAPHICS.en.md](docs/GRAPHICS.en.md) — the graphics screen, the F3
   panel, all TOML keys, presets.
 - [docs/PAYLOAD.en.md](docs/PAYLOAD.en.md) — release contents, installation,

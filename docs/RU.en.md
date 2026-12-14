@@ -10,8 +10,9 @@ modified `*_LOC_int.xxx` packages were translated (all 101 were checked), the
 fonts were redrawn, the `SettingsMenu` settings screen was translated, and a
 Russian startup package `Startup_RUS.xxx` was added.
 
-The ready-made files are part of the `DOTM_Setup.zip` installer (containing
-`DOTM_Setup.exe`, Releases section). They are not in the git repository: they
+The ready-made files are part of the `DOTM_Installer.zip` installer
+(containing `DOTM_Installer.exe` and the `ruplan` localization plan, Releases
+section). They are not in the git repository: they
 are derived from game data. This document describes exactly what was changed
 and with which tools, so that the changes can be understood, verified and
 reproduced.

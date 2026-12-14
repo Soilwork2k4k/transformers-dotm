@@ -2,20 +2,23 @@
 
 # Installer
 
-`DotmSetup.exe` is a small .NET launcher. It:
+`DotmSetup.exe` is a small .NET launcher styled after the game's main menu.
+It:
 
-- shows the selection of the ISO and the installation folder (or works in
-  `auto` mode);
+- lets you choose the window language: Russian or English;
+- shows the ISO, installation folder and game version selection: Russian
+  localization or original files (or works in `auto` mode);
 - runs the bundled `payload/tools/builder/build_game.py`;
 - shows the installation log and writes `%TEMP%\DotmSetup.log`.
 
-The launcher itself does not read the ISO and does not copy game files. All the
-work is done by the builder:
+The launcher itself does not read the ISO and does not copy game files. All
+the work is done by the builder:
 
 - extracts the game files from the ISO;
 - saves the stock and Russian language files in `_lang_stock`/`_lang_rus`;
-- applies `payload/pack` to `TransGame` (Russian `Coalesced.ini`,
-  `Coalesced.RUS`, `Startup_RUS.xxx`, fonts, subtitles);
+- in Russian mode applies `payload/ruplan` to `TransGame` (subtitles, UI
+  packages, fonts, `Coalesced.ini`/`.int`, `Startup_RUS.xxx`);
+- in original mode keeps the stock language files;
 - copies `payload/port` into `Binaries`;
 - writes `dotm_runtime.ini` with the SHA1 of `Coalesced.ini`/`.int`;
 - places `SwitchLanguage.cmd` in the game root for switching languages;
@@ -46,22 +49,27 @@ administrator to switch the language.
 `default.xex` is **not replaced** and is not part of the payload. The port
 applies the platform string and the SHA1 in memory at launch.
 
-The launcher source is `DotmSetup.cs`. It contains no game data. The
-ready-made `DOTM_Setup.zip` (containing `DOTM_Setup.exe`) contains data derived
-from game files (delta patches and the localization), which is why it is a
-Release asset rather than part of the git repository.
+The launcher source is `DotmSetup.cs`; the window background is embedded as
+the `InstallBg` resource from `assets/installer/background.png`. It contains
+no game data. The ready-made `DOTM_Installer.zip` (containing
+`DOTM_Installer.exe`) contains data derived from game files (the port and the
+`ruplan` localization plan), which is why it is a Release asset rather than
+part of the git repository.
 See [../../docs/LEGAL.en.md](../../docs/LEGAL.en.md).
 
 ## Modes
 
-- GUI: run the SFX `DOTM_Setup.exe`, choose the ISO and an empty folder.
+- GUI: run the SFX `DOTM_Installer.exe`, choose the window language, the ISO,
+  an empty folder and the game version.
 - Automatic mode of the inner launcher:
 
   ```bat
-  7z x DOTM_Setup.exe -osetup
-  setup\DotmSetup.exe auto "<path to ISO>" "<path to installation folder>"
+  7z x DOTM_Installer.exe -osetup
+  setup\DotmSetup.exe auto "<path to ISO>" "<path to installation folder>" ru
   ```
 
+  The last argument is `ru` or `original`; it defaults to `ru`. The window
+  language is set with `--lang ru` or `--lang en` before `auto`.
   Log: `%TEMP%\DotmSetup.log`, the last line is `RESULT: OK`/`RESULT: FAIL`.
   Return code 0 means success.
 
@@ -73,29 +81,41 @@ Requires .NET Framework 4.x (present in Windows 10/11):
 py -3 tools\installer\build_launcher.py
 ```
 
-The script compiles `DotmSetup.cs` into `DotmSetup.exe` via `csc.exe` and does
-not add debug information.
+The script compiles `DotmSetup.cs` into `DotmSetup.exe` via `csc.exe`, embeds
+the background from `assets/installer/background.png` as the `InstallBg`
+resource and does not add debug information.
 
 ## Building the Setup
 
-First build the payload according to
-[../../docs/PAYLOAD.en.md](../../docs/PAYLOAD.en.md), then:
+The recommended way is one command from the project root:
 
 ```bat
-py -3 tools\installer\make_setup.py --payload payload --out dist\DOTM_Setup.exe
+py -3 tools\make_installer.py --port-dir "out\build\win-amd64\Release"
 ```
 
-What the script does:
+The script rebuilds the launcher, stages the payload with the port, `ruplan`,
+Python and licenses, then calls `make_setup.py`. Result:
+`dist_installer\DOTM_Installer.exe`, `DOTM_Installer.zip` and
+`SHA256SUMS.txt`.
+
+The SFX can also be built manually if the payload is already prepared:
+
+```bat
+py -3 tools\installer\make_setup.py --payload payload --out dist_installer\DOTM_Installer.exe
+```
+
+What `make_setup.py` does:
 
 1. copies `DotmSetup.exe` and `payload` into a temporary folder;
 2. packs them into 7z (`-mx=9 -ms=on`, with BCJ2);
 3. verifies that the archive has `DotmSetup.exe` in the root,
-   `payload/port/transformers_dotm.exe`, `payload/pack/manifest.json`,
+   `payload/port/transformers_dotm.exe`, `payload/ruplan/manifest.json` (or
+   `payload/pack/manifest.json` for the old delta pack),
    `payload/python/python.exe`, `payload/tools/builder/build_game.py`, and that
-   the payload does not contain `payload/xex/default.xex`;
+   the payload has no game data or local paths;
 4. appends `sfx_prefix.bin` to the archive;
 5. verifies the resulting exe with `7z t`;
-6. creates `DOTM_Setup.zip` next to it with a single `DOTM_Setup.exe`
+6. creates `DOTM_Installer.zip` next to it with a single `DOTM_Installer.exe`
    (`-mx=0`) and verifies its listing.
 
 The ZIP can be disabled with the `--no-zip` flag or renamed with `--zip-out`.
@@ -113,17 +133,17 @@ It unpacks the archive into a temporary folder and runs `DotmSetup.exe`.
 ## Requirements
 
 - 7-Zip (`7z.exe`) in `PATH` or `--sevenzip "C:\Program Files\7-Zip\7z.exe"`.
-- A built `payload` (see `tools/make_payload.py`).
+- A built port and `payload_builder/ruplan` (see `tools/make_installer.py`).
 - .NET Framework 4.x to compile the launcher.
 
 ## SmartScreen
 
 The installer is not signed, so Windows may show a warning. Unpack
-`DOTM_Setup.zip` and verify the contents like this:
+`DOTM_Installer.zip` and verify the contents like this:
 
 ```bat
-7z l DOTM_Setup.exe
-7z x DOTM_Setup.exe -ocheck
+7z l DOTM_Installer.exe
+7z x DOTM_Installer.exe -ocheck
 ```
 
 Inside there will be only `DotmSetup.exe` and the `payload` folder.

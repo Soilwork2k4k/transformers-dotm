@@ -22,14 +22,15 @@ and are installed with the game.
 
 ## What is in the Release asset
 
-`DOTM_Setup.zip` (containing `DOTM_Setup.exe`) contains:
+`DOTM_Installer.zip` (containing `DOTM_Installer.exe`) contains:
 
 - the recompiled `transformers_dotm.exe` (a derivative of the game code);
-- delta patches that turn the files from **your** ISO into the Russian
-  version;
-- the Russian localization (`Coalesced.RUS`, `Startup_RUS.xxx`, fonts,
-  subtitles);
-- the port, runtime libraries and the bundled Python for building.
+- the `ruplan` localization plan — translations, fonts, UI and Coalesced
+  edits that are applied to the files from **your** ISO;
+- the installation tools, licenses and the bundled Python.
+
+The asset contains no full game files (`default.xex`, `*.xxx`, `Coalesced.*`,
+ISO): the installer creates them locally from your copy of the game.
 
 `default.xex` is not included in the asset: the installer leaves the stock
 file from the ISO, and the port applies the necessary edits in memory at

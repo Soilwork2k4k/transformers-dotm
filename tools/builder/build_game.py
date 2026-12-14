@@ -28,6 +28,7 @@ from delta import apply_delta  # noqa: E402
 from port_files import (  # noqa: E402
     PORT_EXE, TOML_NAME, copy_port, copy_runtime, find_runtime_dir, prepare_toml,
 )
+from ruplan import PlanError, apply_ruplan, load_plan, plan_targets  # noqa: E402
 from toolchain import check as check_tools  # noqa: E402
 from ui_strings import ensure_ui_strings  # noqa: E402
 from xdvdfs import Xdvdfs  # noqa: E402
@@ -92,6 +93,21 @@ def run(cmd: list[str], cwd: str | None = None, env: dict | None = None,
                 log(result.stderr.rstrip())
         raise BuildError("command failed (%d): %s" % (result.returncode, " ".join(cmd)))
     return result
+
+
+def run_streamed(cmd: list[str], cwd: str | None = None,
+                 env: dict | None = None, log: Log | None = None) -> None:
+    """Run a command with inherited stdio.
+
+    vcvars64.bat captures its own stdout; redirecting the build script output
+    leaves INCLUDE/LIB empty and the link step cannot find kernel32.lib.
+    """
+    if log:
+        log("> " + " ".join(cmd))
+    result = subprocess.run(cmd, cwd=cwd, env=env, check=False)
+    if result.returncode != 0:
+        raise BuildError("command failed (%d): %s" % (result.returncode,
+                                                      " ".join(cmd)))
 
 
 def extract_iso(iso: str, out: str, log: Log) -> None:
@@ -243,15 +259,14 @@ def link_or_copy(source: str, target: str) -> bool:
         return False
 
 
-def snapshot_language_files(out: str, pack: str, folder: str, log: Log) -> None:
-    manifest = load_pack(pack)
+def snapshot_language_files(out: str, targets: list[str], folder: str,
+                            log: Log) -> None:
     transgame = os.path.join(out, "TransGame")
     destination = os.path.join(transgame, "CookedXenon", folder)
     os.makedirs(destination, exist_ok=True)
     links = 0
     copies = 0
-    for entry in manifest.get("files", []):
-        target_rel = entry["target"]
+    for target_rel in targets:
         if not is_language_sensitive(target_rel):
             continue
         source = os.path.join(transgame, *target_rel.replace("\\", "/").split("/"))
@@ -415,11 +430,26 @@ def build_port(game_root: str, args, log: Log) -> str:
         env["WINSDKARCH"] = info["winsdk"][1]
     configure = os.path.join(PROJECT, "tools", "configure_manifest.py")
     configure_args = [sys.executable, configure, "--game-root", game_root]
+    codegen_dir = None
     if args.xex:
-        configure_args.extend(["--xex", os.path.abspath(args.xex)])
-    run(configure_args, cwd=PROJECT, log=log)
-    log("building port; this may take a long time")
-    run(["cmd", "/c", "build.cmd"], cwd=PROJECT, env=env, log=log)
+        xex = os.path.abspath(args.xex)
+        try:
+            inside = os.path.commonpath([xex, game_root]) == game_root
+        except ValueError:
+            inside = False
+        if not inside:
+            codegen_dir = os.path.join(game_root, ".dotm_codegen")
+            os.makedirs(codegen_dir, exist_ok=True)
+            xex = os.path.join(codegen_dir, "default.xex")
+            shutil.copy2(os.path.abspath(args.xex), xex)
+        configure_args.extend(["--xex", xex])
+    try:
+        run(configure_args, cwd=PROJECT, log=log)
+        log("building port; this may take a long time")
+        run_streamed(["cmd", "/c", "build.cmd"], cwd=PROJECT, env=env, log=log)
+    finally:
+        if codegen_dir:
+            shutil.rmtree(codegen_dir, ignore_errors=True)
     port_dir = os.path.join(PROJECT, "out", "build", "win-amd64", "Release")
     if not os.path.isfile(os.path.join(port_dir, PORT_EXE)):
         raise BuildError("port build finished without %s" % PORT_EXE)
@@ -447,10 +477,17 @@ def command_check(args) -> int:
     for error in errors:
         print("error:", error)
     try:
-        manifest = load_pack(args.pack)
-        print("pack            %s (%d files)" % (args.pack,
-                                                 len(manifest.get("files", []))))
-    except (OSError, BuildError) as exc:
+        if args.ruplan:
+            plan = load_plan(args.ruplan)
+            print("ruplan          %s (%d files)" % (args.ruplan,
+                                                    len(plan.get("files", []))))
+        else:
+            if not args.pack:
+                args.pack = os.path.join(HERE, "pack")
+            manifest = load_pack(args.pack)
+            print("pack            %s (%d files)" % (args.pack,
+                                                     len(manifest.get("files", []))))
+    except (OSError, BuildError, PlanError) as exc:
         errors.append(str(exc))
         print("error:", exc)
     return 1 if errors else 0
@@ -503,10 +540,23 @@ def command_install(args) -> int:
             raise BuildError("%s not found in --port-dir" % PORT_EXE)
 
         if mode == "ru":
-            pack = os.path.abspath(args.pack)
-            snapshot_language_files(game_root, pack, LANG_STOCK_DIR, log)
-            apply_pack(game_root, pack, log)
-            snapshot_language_files(game_root, pack, LANG_RUS_DIR, log)
+            if args.ruplan and args.pack:
+                raise BuildError("use either --ruplan or --pack")
+            if not args.ruplan and not args.pack:
+                raise BuildError("--ruplan or --pack is required in ru mode")
+            if args.ruplan:
+                plan = load_plan(args.ruplan)
+                targets = plan_targets(plan)
+                snapshot_language_files(game_root, targets, LANG_STOCK_DIR, log)
+                apply_ruplan(game_root, os.path.abspath(args.ruplan), log)
+                snapshot_language_files(game_root, targets, LANG_RUS_DIR, log)
+            else:
+                pack = os.path.abspath(args.pack)
+                manifest = load_pack(pack)
+                targets = [entry["target"] for entry in manifest.get("files", [])]
+                snapshot_language_files(game_root, targets, LANG_STOCK_DIR, log)
+                apply_pack(game_root, pack, log)
+                snapshot_language_files(game_root, targets, LANG_RUS_DIR, log)
             snapshot_startup_rus(game_root, log)
             ensure_ui_strings(game_root, log)
         else:
@@ -523,7 +573,7 @@ def command_install(args) -> int:
         ok = True
         log("installed: %s" % game_root)
         return 0
-    except (BuildError, OSError, ValueError) as exc:
+    except (BuildError, PlanError, OSError, ValueError) as exc:
         log("error: %s" % exc)
         return 1
     finally:
@@ -535,7 +585,8 @@ def main(argv: list[str] | None = None) -> int:
     sub = parser.add_subparsers(dest="command", required=True)
 
     check = sub.add_parser("check", help="check tools and pack")
-    check.add_argument("--pack", default=os.path.join(HERE, "pack"))
+    check.add_argument("--pack", default=None)
+    check.add_argument("--ruplan", default=None)
     check.add_argument("--build", action="store_true",
                        help="also require the port build toolchain")
 
@@ -543,7 +594,9 @@ def main(argv: list[str] | None = None) -> int:
     install.add_argument("--iso", help="stock Xbox 360 ISO (TU0)")
     install.add_argument("--game-root", help="already extracted game folder")
     install.add_argument("--out", help="installation folder")
-    install.add_argument("--pack", default=os.path.join(HERE, "pack"))
+    install.add_argument("--pack", default=None)
+    install.add_argument("--ruplan", default=None,
+                         help="Russian localization plan directory")
     install.add_argument("--mode", choices=("ru", "original"), default="ru",
                          help="ru: apply Russian localization; original: keep "
                               "stock language files")

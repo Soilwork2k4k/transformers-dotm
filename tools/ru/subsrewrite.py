@@ -19,6 +19,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import hashlib
 import os
 import struct
 import sys
@@ -96,7 +97,7 @@ def find_export_fields(img, sm):
     return out
 
 
-def collect_string_edits(img, tr):
+def collect_string_edits(img, tr, hashed=False, counts=None):
     sm = summary(img)
     names = up.Names(img, sm["name_off"], sm["name_count"])
     arrays = up.find_subtitle_arrays(img, names, 0, len(img))
@@ -107,7 +108,15 @@ def collect_string_edits(img, tr):
         for cue in cues:
             old = cue["length"]
             src = cue["text"].decode("cp1251", "replace")
-            ru = tr.get(src)
+            if hashed:
+                key = hashlib.sha256(cue["text"]).hexdigest()
+                occurrence = counts.get(key, 0)
+                counts[key] = occurrence + 1
+                if occurrence:
+                    key = "%s#%d" % (key, occurrence)
+                ru = tr.get(key)
+            else:
+                ru = tr.get(src)
             if ru is None:
                 continue
             nb = ru.encode("cp1251") + b"\0"
@@ -129,11 +138,12 @@ def collect_string_edits(img, tr):
     return field_edits, str_edits, sm
 
 
-def rewrite_bytes(in_path, tr):
+def rewrite_bytes(in_path, tr, hashed=False):
     pk = Pkg(in_path)
     img = bytearray(pk.decompress())
     old_len = len(img)
-    field_edits, str_edits, sm = collect_string_edits(img, tr)
+    field_edits, str_edits, sm = collect_string_edits(
+        img, tr, hashed=hashed, counts={} if hashed else None)
     if not str_edits:
         return None, 0, []
     exports = find_export_fields(img, sm)

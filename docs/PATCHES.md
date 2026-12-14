@@ -264,4 +264,4 @@ py -3 tools\ru\pkg.py build Package.xxx Package.logical Package.new.xxx 0xFROM 0
 В git нет `default.xex`, `Coalesced.*`, `*.xxx`, ISO, `payload`,
 delta-пакка и собранного установщика. Исходники, инструменты и
 документация — есть. Готовые игровые файлы и локализация — только в
-Release-ассете `DOTM_Setup.zip`. См. [LEGAL.md](LEGAL.md).
+Release-ассете `DOTM_Installer.zip`. См. [LEGAL.md](LEGAL.md).

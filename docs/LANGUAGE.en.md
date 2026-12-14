@@ -9,7 +9,7 @@ script, which is located in the root of the installed game.
 
 ## 1. What you need
 
-- An installed game (after installing from `DOTM_Setup.zip`).
+- An installed game (after installing from `DOTM_Installer.zip`).
 - Nothing else needs to be installed: the script uses PowerShell, which is
   included in Windows 10/11.
 - If the game is installed in `Program Files` or another protected folder,

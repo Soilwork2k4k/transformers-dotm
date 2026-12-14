@@ -50,7 +50,7 @@ Full text: [`LICENSES/Tracy-LICENSE.txt`](LICENSES/Tracy-LICENSE.txt).
 
 ## 7-Zip SFX
 
-`DOTM_Setup.exe` is a self-extracting archive built with the 7-Zip SFX
+`DOTM_Installer.exe` is a self-extracting archive built with the 7-Zip SFX
 module. 7-Zip is Copyright (C) 1999-2026 Igor Pavlov and is distributed
 under the GNU LGPL, with the unRAR restriction for some code in `7z.dll`
 and BSD-licensed parts. Binary redistributions must reproduce the related

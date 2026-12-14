@@ -273,4 +273,4 @@ verification.
 Git does not contain `default.xex`, `Coalesced.*`, `*.xxx`, the ISO, the
 `payload`, the delta pack or the built installer. The sources, tools and
 documentation are there. The ready-made game files and the localization are
-only in the Release asset `DOTM_Setup.zip`. See [LEGAL.md](LEGAL.en.md).
+only in the Release asset `DOTM_Installer.zip`. See [LEGAL.md](LEGAL.en.md).

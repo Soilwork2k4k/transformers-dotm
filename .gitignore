@@ -9,10 +9,16 @@
 Coalesced.ini
 RU_Pack/
 payload/
+payload_builder/
+dist_installer/
+dist_builder/
+_build/
+ruplan/
 tools/builder/pack/
 game/
 assets/*.ico
 assets/*.png
+!assets/installer/background.png
 
 # Build outputs
 out/

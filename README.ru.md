@@ -8,10 +8,11 @@
 существует: текст, шрифты и UI-пакеты подготовлены вручную.
 
 **Для игроков:** готовый установщик лежит в разделе **Releases**
-(`DOTM_Setup.zip`, внутри — `DOTM_Setup.exe`). Он извлекает игру из вашего
-ISO, ставит порт, добавляет
-русский язык, создаёт ярлык и пишет лог. `default.xex` остаётся стоковым:
-все необходимые правки порт применяет в памяти при запуске.
+(`DOTM_Installer.zip`, внутри — `DOTM_Installer.exe`). Он извлекает игру из
+вашего ISO, ставит порт и по выбору применяет русскую локализацию или
+оставляет оригинальные языки; создаёт ярлык и пишет лог. `default.xex`
+остаётся стоковым: все необходимые правки порт применяет в памяти при
+запуске. Подробно: [README_INSTALLER.md](README_INSTALLER.md).
 
 > **В git-репозитории нет игровых данных.** Нет `default.xex`, ISO, `*.xxx`,
 > `Coalesced.*`, готового `payload` и собранного exe порта. В репозитории
@@ -41,8 +42,9 @@ ISO, ставит порт, добавляет
 - Голос в роликах: русской озвучки не существует, поэтому в русском режиме
   используется оригинальная английская голосовая дорожка (музыка и эффекты
   не меняются).
-- Установщик с автоматической установкой из ISO в любую папку: путь
-  подставляется в TOML, ярлык создаётся сам.
+- Установщик с автоматической установкой из ISO в любую папку, с выбором
+  языка окна и версии игры (русская локализация или оригинальные файлы):
+  путь подставляется в TOML, ярлык создаётся сам.
 - Смена языка после установки: `SwitchLanguage.cmd` (русский, английский,
   немецкий, французский, испанский, итальянский).
 
@@ -67,34 +69,38 @@ ISO, ставит порт, добавляет
 
 ### Шаги
 
-1. Скачайте `DOTM_Setup.zip` из **Releases** и распакуйте его.
+1. Скачайте `DOTM_Installer.zip` из **Releases** и распакуйте его.
 2. Проверьте контрольную сумму архива:
 
    ```bat
-   certutil -hashfile DOTM_Setup.zip SHA256
+   certutil -hashfile DOTM_Installer.zip SHA256
    ```
 
-   SHA256 архива и вложенного `DOTM_Setup.exe` указаны в описании релиза и
-   в [docs/PAYLOAD.md](docs/PAYLOAD.md).
+   SHA256 файлов лежат в `SHA256SUMS.txt` рядом с установщиком.
 
 3. При желании проверьте и сам установщик:
 
    ```bat
-   certutil -hashfile DOTM_Setup.exe SHA256
+   certutil -hashfile DOTM_Installer.exe SHA256
    ```
 
-4. Запустите `DOTM_Setup.exe`.
-5. Укажите ISO игры и пустую папку установки, например
+4. Запустите `DOTM_Installer.exe`.
+5. Выберите язык окна установки — русский или английский.
+6. Укажите ISO игры и пустую папку установки, например
    `<диск>\Games\Transformers Dark of the Moon`.
-6. Дождитесь окончания установки и запустите ярлык на рабочем столе или
+7. Выберите версию игры: **русская локализация** или **оригинальные
+   файлы**, затем нажмите **Установить**.
+8. Дождитесь сообщения об успехе и запустите ярлык на рабочем столе или
    `<игра>\Binaries\transformers_dotm.exe`.
 
 Установщик сам:
 
 - читает ISO и извлекает файлы игры;
 - **не заменяет** `default.xex`: он остаётся таким, каким был в ISO;
-- накладывает русские файлы (`Coalesced.ini`, `Coalesced.RUS`,
-  `Startup_RUS.xxx`, шрифты, 93 изменённых пакета субтитров);
+- в русском режиме накладывает файлы локализации по плану `ruplan`
+  (`Coalesced.ini`, `Coalesced.RUS`, `Startup_RUS.xxx`, шрифты,
+  93 изменённых пакета субтитров); в режиме оригинала оставляет стоковые
+  языковые файлы;
 - ставит порт в `Binaries` и подставляет реальный путь в TOML;
 - записывает SHA1 `Coalesced.ini`/`.int` в `dotm_runtime.ini` — порт
   применяет их в памяти при старте;
@@ -108,9 +114,11 @@ ISO, ставит порт, добавляет
 сам SFX и запустите внутренний лаунчер:
 
 ```bat
-7z x DOTM_Setup.exe -osetup
-setup\DotmSetup.exe auto "<путь к ISO>" "<путь к папке установки>"
+7z x DOTM_Installer.exe -osetup
+setup\DotmSetup.exe auto "<путь к ISO>" "<путь к папке установки>" ru
 ```
+
+Последний аргумент — `ru` или `original`; по умолчанию `ru`.
 
 ## Управление по умолчанию
 
@@ -205,16 +213,15 @@ build.cmd
 Публичный установщик уже содержит готовый порт; игрокам ничего патчить не
 нужно. Подробно: [docs/BUILD.md](docs/BUILD.md).
 
-Сборка payload и установщика:
+Сборка установщика:
 
 ```bat
-py -3 tools\make_payload.py --port-dir "out\build\win-amd64\Release" --out payload
-py -3 tools\installer\build_launcher.py
-py -3 tools\installer\make_setup.py --payload payload --out dist\DOTM_Setup.exe
+py -3 tools\make_installer.py --port-dir "out\build\win-amd64\Release"
 ```
 
-`make_setup.py` создаёт `dist\DOTM_Setup.exe` и рядом `dist\DOTM_Setup.zip`
-для публикации в Releases.
+`make_installer.py` собирает лаунчер, готовит payload с портом, `ruplan`,
+Python и лицензиями, затем создаёт `dist_installer\DOTM_Installer.exe`,
+рядом `DOTM_Installer.zip` и `SHA256SUMS.txt` для публикации в Releases.
 
 ## Структура репозитория
 
@@ -223,7 +230,9 @@ src/                     хост: main, хуки, мост меню графи�
 tools/
   builder/               сборщик установки, delta-пак, проверка
   patch_xex.py           патч decrypted xex для codegen (не для игроков)
-  make_payload.py        подготовка payload установщика
+  make_payload.py        подготовка payload установщика (delta-пак)
+  make_installer.py      сборка DOTM_Installer.exe + zip по плану ruplan
+  make_builder.py        сборка builder-издания из исходников
   check_ru.py            проверка установки и выбранного языка
   switch_language.ps1    смена языка в установленной игре
   configure_manifest.py  путь к дампу в манифесте ReXGlue
@@ -238,6 +247,8 @@ examples/                шаблон transformers_dotm.toml
 ## Документация
 
 - [docs/BUILD.md](docs/BUILD.md) — сборка из исходников.
+- [README_INSTALLER.md](README_INSTALLER.md) — установщик, требования и
+  автоматический режим.
 - [docs/GRAPHICS.md](docs/GRAPHICS.md) — экран графики, панель F3, все ключи
   TOML, пресеты.
 - [docs/PAYLOAD.md](docs/PAYLOAD.md) — состав релиза, установка, хэши.

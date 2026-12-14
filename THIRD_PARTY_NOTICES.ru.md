@@ -49,7 +49,7 @@ Vulkan-Loader, disasm, dxbc, dxc, RenderDoc, stb, tlsf).
 
 ## 7-Zip SFX
 
-`DOTM_Setup.exe` — самораспаковывающийся архив, собранный с модулем 7-Zip
+`DOTM_Installer.exe` — самораспаковывающийся архив, собранный с модулем 7-Zip
 SFX. 7-Zip: Copyright (C) 1999-2026 Igor Pavlov; распространяется по GNU
 LGPL, с ограничением unRAR для части кода в `7z.dll` и частями под BSD.
 При распространении в бинарном виде необходимо воспроизвести сведения о

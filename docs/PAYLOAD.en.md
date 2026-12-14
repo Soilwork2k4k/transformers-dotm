@@ -4,79 +4,83 @@
 
 ## 1. What the player downloads
 
-The **Releases** section contains `DOTM_Setup.zip`; inside it is a single
-file, `DOTM_Setup.exe`. It is a self-extracting 7-Zip SFX archive with the
+The **Releases** section contains `DOTM_Installer.zip`; inside it is a single
+file, `DOTM_Installer.exe`. It is a self-extracting 7-Zip SFX archive with the
 internal launcher `DotmSetup.exe` and a `payload` folder. The ZIP is the
 standard release wrapper; the exe inside it is not compressed again.
 
 | Parameter | Value |
 |---|---|
-| In the ZIP | `DOTM_Setup.exe` (a single file) |
-| Inside the exe | `DotmSetup.exe` + `payload/` (about 750 files) |
-| Payload unpacked | about 200 MB |
-| Game data | no `default.xex`, no full `*.xxx`, only delta patches |
+| In the ZIP | `DOTM_Installer.exe` (a single file) |
+| Inside the exe | `DotmSetup.exe` + `payload/` (775 files, 70 folders) |
+| Payload unpacked | about 145 MB |
+| Game data | no `default.xex`, no full `*.xxx`, no `Coalesced.*`; the localization is the `ruplan` plan |
 
-Exact sizes and SHA256 values are given in the release description. The
-published `DOTM_Setup.zip`: 91 933 446 bytes (87.7 MB), SHA256
-`50a277e204ea05c749662758311ea2269567d790224bc1871e976f227eda03b9`.
-The enclosed `DOTM_Setup.exe`: 91 933 284 bytes (87.7 MB), SHA256
-`9e256cf49e51545d31d90a3ffe5cb75954c726ea2d78aebe4f5393f5b21a2900`.
+Exact sizes and SHA256 values are in `SHA256SUMS.txt` next to the installer.
+The current build: `DOTM_Installer.exe` — 29 321 807 bytes (28.0 MB), SHA256
+`e86af89adb2436b032b9abc2d31fac1c3265bf2802a59ef667464dc5dd577adc`;
+`DOTM_Installer.zip` — 29 321 977 bytes (28.0 MB), SHA256
+`6b25caec8571ad74fd04122cfb7968d2b130037ef327c49a99f76517feaf954a`.
 Verification:
 
 ```bat
-certutil -hashfile DOTM_Setup.zip SHA256
-7z l DOTM_Setup.zip
-7z x DOTM_Setup.zip -osetup
-certutil -hashfile setup\DOTM_Setup.exe SHA256
-7z l setup\DOTM_Setup.exe
-7z t setup\DOTM_Setup.exe
+certutil -hashfile DOTM_Installer.zip SHA256
+7z l DOTM_Installer.zip
+7z x DOTM_Installer.zip -osetup
+certutil -hashfile setup\DOTM_Installer.exe SHA256
+7z l setup\DOTM_Installer.exe
+7z t setup\DOTM_Installer.exe
 ```
 
 The internal `DotmSetup.exe` contains no game data. The SFX file holds a
-`payload` with the recompiled port, the delta pack and the Russian edits.
-These are derivatives of game data; see [LEGAL.en.md](LEGAL.en.md). The
-installer is not signed, so SmartScreen may warn you.
+`payload` with the recompiled port, the `ruplan` localization plan and the
+installation tools. These are derivatives of game data; see
+[LEGAL.en.md](LEGAL.en.md). The installer is not signed, so SmartScreen may
+warn you.
 
 ## 2. Payload contents
 
 | Folder | Contents |
 |---|---|
 | `payload/python/` | a compact Python 3.14: interpreter, DLLs and the standard library |
-| `payload/tools/` | `builder/build_game.py`, `builder/delta.py`, `builder/port_files.py`, `builder/toolchain.py`, `check_ru.py`, `update_runtime_hashes.py`, `switch_language.ps1`, `ru/coalx.py`, `xdvdfs.py` |
+| `payload/tools/` | `builder/build_game.py`, `builder/port_files.py`, `builder/delta.py`, `builder/toolchain.py`, `builder/ui_strings.py`, `builder/ruplan.py`, `check_ru.py`, `xdvdfs.py`, `switch_language.ps1`, `ru/coalx.py`, `ru/pkg.py`, `ru/lzo1x.py`, `ru/subsrewrite.py`, `ru/upkprops.py` |
 | `payload/port/` | `transformers_dotm.exe`, `rex*.dll`, SDL3/Tracy, the MSVC runtime, `transformers_dotm.toml`; `dotm.ico` if present in the build (otherwise it is taken from `assets/`). There is no `texture_quality.cfg` in the payload — the port itself creates it on the first texture quality change |
-| `payload/pack/` | `manifest.json` and 100 delta patches |
+| `payload/ruplan/` | `manifest.json` and compact localization data: 93 subtitle tables, 4 UI/font edit sets, 2 `Coalesced` edit sets, a `Startup_RUS.xxx` edit |
 | `payload/examples/` | the `transformers_dotm.toml` template |
-| `payload/assets/` | a README and an optional icon |
+| `payload/LICENSES/`, notices | ReXGlue, SDL3, Tracy, Python and 7-Zip licenses and notices |
 
-`payload/pack` contains no full game files. Each patch is the delta between a
-stock file from your ISO and the Russian version; new files
-(`Startup_RUS.xxx`, `Coalesced.RUS`) are stored in the patch as compressed
-literals. That is why the setup cannot be used without your ISO.
+`ruplan` contains no full game files: only translations, font and UI edits,
+plus SHA256 values of the stock and target files for validation. At install
+time the plan is applied to the files from your ISO; if a hash does not
+match, the installation stops. That is why the setup cannot be used without
+your ISO.
 
 ## 3. What the installer does
 
-1. Checks that the installation folder is empty or does not exist.
-2. Reads the ISO through XDVDFS, finds the XGD partition and the root
+1. Asks for the window language (Russian or English) and the game version:
+   Russian localization or original language files.
+2. Checks that the installation folder is empty or does not exist.
+3. Reads the ISO through XDVDFS, finds the XGD partition and the root
    directory.
-3. Extracts the game files (about 2331 files), skipping `$SystemUpdate`.
+4. Extracts the game files (about 2331 files), skipping `$SystemUpdate`.
    `default.xex` stays exactly as it was in the ISO.
-4. Saves the stock fonts and 93 modified subtitle packages to
-   `<game>/TransGame/CookedXenon/_lang_stock/`.
-5. Applies `payload/pack` to `<game>/TransGame`: the Russian `Coalesced.ini`,
-   `Coalesced.RUS`, `Startup_RUS.xxx`, fonts and 93 subtitle packages.
-6. Saves the Russian versions of the same files to `_lang_rus/` (on NTFS — as
-   hard links).
-7. Computes the SHA1 of the installed `Coalesced.ini` and `Coalesced.int` and
+5. In Russian mode saves the stock language files to
+   `<game>/TransGame/CookedXenon/_lang_stock/`, applies `payload/ruplan`
+   (subtitles, UI packages, fonts, `Coalesced.ini`/`.int`, `Startup_RUS.xxx`)
+   and saves the result to `_lang_rus/` (on NTFS — as hard links). In
+   original mode the language files are left untouched.
+6. Computes the SHA1 of the installed `Coalesced.ini` and `Coalesced.int` and
    writes them to `<game>/dotm_runtime.ini`.
-8. Copies `payload/port/*` to `<game>/Binaries/`. From the template it creates
+7. Copies `payload/port/*` to `<game>/Binaries/`. From the template it creates
    `Binaries/transformers_dotm.toml` replacing `{{GAME_ROOT}}` with the real
-   path and `user_language = 12`.
-9. Copies `SwitchLanguage.ps1` and `SwitchLanguage.cmd` to the game root —
+   path and setting the required `user_language` (12 for Russian, 1 for
+   original).
+8. Copies `SwitchLanguage.ps1` and `SwitchLanguage.cmd` to the game root —
    a language switcher without reinstalling.
-10. Duplicates the videos: for each `X.bik` it creates `X_360.bik` and
-    `X_360_INT.bik` — those are what the PC branch looks for.
-11. Creates a desktop shortcut.
-12. Runs `tools/check_ru.py` and writes the log `%TEMP%\DotmSetup.log`; the
+9. Duplicates the videos: for each `X.bik` it creates `X_360.bik` and
+   `X_360_INT.bik` — those are what the PC branch looks for.
+10. Creates a desktop shortcut.
+11. Runs `tools/check_ru.py` and writes the log `%TEMP%\DotmSetup.log`; the
     last line is `RESULT: OK` or `RESULT: FAIL`.
 
 `default.xex` is **not modified** and is not copied from the payload. At
@@ -91,11 +95,13 @@ generated for it.
 ### Automatic mode
 
 ```bat
-7z x DOTM_Setup.exe -osetup
-setup\DotmSetup.exe auto "<path to ISO>" "<path to installation folder>"
+7z x DOTM_Installer.exe -osetup
+setup\DotmSetup.exe auto "<path to ISO>" "<path to installation folder>" ru
 ```
 
-Log: `%TEMP%\DotmSetup.log`. Return code 0 means success.
+The last argument is `ru` or `original`; it defaults to `ru`. The window
+language can be preselected with `--lang ru` or `--lang en`. Log:
+`%TEMP%\DotmSetup.log`. Return code 0 means success.
 
 ### Switching the language
 
@@ -110,8 +116,8 @@ Details: [LANGUAGE.en.md](LANGUAGE.en.md).
 
 If you do not want to run an unsigned SFX:
 
-1. Unpack `DOTM_Setup.zip` with a regular ZIP archiver, then
-   `DOTM_Setup.exe` with any 7-Zip.
+1. Unpack `DOTM_Installer.zip` with a regular ZIP archiver, then
+   `DOTM_Installer.exe` with any 7-Zip.
 2. Run the bundled builder with the same Python that is in the payload:
 
    ```bat
@@ -119,10 +125,14 @@ If you do not want to run an unsigned SFX:
    payload\python\python.exe payload\tools\builder\build_game.py install ^
        --iso "<path to ISO>" ^
        --out "<path to installation folder>" ^
-       --pack payload\pack ^
+       --ruplan payload\ruplan ^
+       --mode ru ^
        --port-dir payload\port ^
        --no-runtime --language 12
    ```
+
+   For the original files: `--mode original --language 1` (without
+   `--ruplan`).
 
 3. Verify the installation:
 
@@ -131,79 +141,50 @@ If you do not want to run an unsigned SFX:
    ```
 
 `build_game.py` does everything the launcher does: extracts the ISO, applies
-the delta pack, copies the port, writes `dotm_runtime.ini`, duplicates the
-videos and verifies the result.
+the localization plan, copies the port, writes `dotm_runtime.ini`, duplicates
+the videos and verifies the result.
 
-## 5. Building the payload from sources
+## 5. Building the ruplan and the installer
 
-`payload` is built from a finished port build and an already created delta
-pack:
+The localization plan is built from your ISO and a prepared Russian overlay:
 
 ```bat
-py -3 tools\make_payload.py ^
-    --port-dir "out\build\win-amd64\Release" ^
-    --pack tools\builder\pack ^
-    --out payload
+py -3 tools\builder\make_ruplan.py --iso "<path to ISO>" ^
+    --overlay "<overlay>" --out payload_builder\ruplan
+```
+
+The installer is built with one command from a finished port build:
+
+```bat
+py -3 tools\make_installer.py --port-dir "out\build\win-amd64\Release"
 ```
 
 The script:
 
-- copies the exe, the DLLs and `dotm.ico` if they are present in the port
-  build (the icon is taken from the port, then from `assets/dotm.ico`);
-- adds the Visual C++ Runtime DLLs (auto-detected in Visual Studio, or via
-  `--runtime-dir`, or `--no-runtime`);
-- creates `payload/port/transformers_dotm.toml` from
-  `examples/transformers_dotm.toml` with `{{GAME_ROOT}}` and
-  `user_language = 12`;
-- copies the builder and check scripts;
-- copies the compact Python (`--no-python` — for a local test with the system
-  Python);
-- copies the delta pack without `__pycache__`;
-- does **not copy** `default.xex`, the ISO or full game files.
+- rebuilds the launcher with `tools\installer\build_launcher.py` (the
+  background is embedded as the `InstallBg` resource; `--skip-launcher`
+  reuses the current exe);
+- stages the payload: the port with runtime DLLs, `ruplan`, the builder
+  modules, Python (`--no-python` — for a local test with the system Python)
+  and the licenses;
+- calls `tools\installer\make_setup.py`, which packs everything into 7z
+  (`-mx=9 -ms=on`), checks the contents, attaches the `sfx_prefix.bin` SFX
+  prefix and creates `DOTM_Installer.zip` (without recompression);
+- checks that the payload has no game data and no local paths;
+- writes `SHA256SUMS.txt`.
 
-The delta pack is created separately from your ISO and a prepared Russian
-overlay:
+The default output is `dist_installer\DOTM_Installer.exe`,
+`DOTM_Installer.zip` and `SHA256SUMS.txt`. 7-Zip (`7z.exe`) is required in
+`PATH` or via `--sevenzip`.
 
-```bat
-py -3 tools\builder\make_pack.py --iso "<path to ISO>" --target-root "<overlay>" ^
-    --out tools\builder\pack
-```
+The old delta pack and the `make_payload.py` + `make_setup.py` flow are kept
+for compatibility with the old `DOTM_Setup.exe`; the current installer uses
+`ruplan`.
 
-## 6. Building the installer
+## 6. Integrity
 
-First compile the launcher (.NET Framework 4.x is required, it is present in
-Windows 10/11):
-
-```bat
-py -3 tools\installer\build_launcher.py
-```
-
-Then build the SFX:
-
-```bat
-py -3 tools\installer\make_setup.py --payload payload --out dist\DOTM_Setup.exe
-```
-
-The script:
-
-1. copies `DotmSetup.exe` and `payload` to a temporary folder;
-2. packs them into 7z (`-mx=9 -ms=on`, BCJ2);
-3. checks for the presence of `payload/port/transformers_dotm.exe`,
-   `payload/pack/manifest.json`, `payload/python/python.exe`,
-   `payload/tools/builder/build_game.py` and the absence of
-   `payload/xex/default.xex`;
-4. attaches the `sfx_prefix.bin` SFX prefix;
-5. verifies the finished exe with `7z t`;
-6. creates `DOTM_Setup.zip` next to it with a single `DOTM_Setup.exe` (without
-   recompression, `-mx=0`) and verifies its contents with `7z l`.
-
-7-Zip (`7z.exe`) is required in `PATH` or via `--sevenzip`. The `--no-zip`
-flag disables the ZIP, `--zip-out` sets a different name.
-
-## 7. Integrity
-
-- The SHA256 of `DOTM_Setup.zip` and of the enclosed `DOTM_Setup.exe` are in
-  the release description.
+- The sizes and SHA256 of `DOTM_Installer.exe`/`.zip` are in
+  `SHA256SUMS.txt` and in the release description.
 - `check_ru.py` checks the presence of files, the language selected in the
   TOML and the matching `Startup_*.xxx`/`Coalesced.*`, `Language=` in two
   blocks of `Coalesced.ini`, the size and signature of the stock
@@ -218,9 +199,10 @@ setup from the same payload may differ by a few bytes because of 7-Zip
 timestamps — in that case compare the file list and the hashes of the key
 files rather than the exe or zip hash.
 
-## 8. What not to publish in git
+## 7. What not to publish in git
 
-`payload`, `tools/builder/pack`, `RU_Pack`, `dist`, `DOTM_Setup.exe` and
-`DOTM_Setup.zip` are not committed: they contain derivatives of game data.
-For GitHub use the release asset, not a commit. See [LEGAL.en.md](LEGAL.en.md)
-and [RELEASE.en.md](../RELEASE.en.md).
+`payload`, `payload_builder`, `dist_installer`, `dist_builder`, `dist`,
+`tools/builder/pack`, `ruplan`, `DOTM_Installer.exe` and
+`DOTM_Installer.zip` are not committed: they contain derivatives of game
+data. For GitHub use the release asset, not a commit. See
+[LEGAL.en.md](LEGAL.en.md) and [RELEASE.en.md](../RELEASE.en.md).

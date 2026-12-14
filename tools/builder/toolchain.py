@@ -90,12 +90,22 @@ def find_vs(explicit: str | None = None) -> str | None:
     return None
 
 
-def find_cmake() -> str | None:
-    return _which("cmake")
+def find_cmake(vs: str | None = None) -> str | None:
+    candidates = [_which("cmake")]
+    if vs:
+        root = Path(vs)
+        candidates.append(root / "Common7" / "IDE" / "CommonExtensions" /
+                          "Microsoft" / "CMake" / "CMake" / "bin" / "cmake.exe")
+    return _first_file(*candidates)
 
 
-def find_clang() -> str | None:
-    return _which("clang")
+def find_clang(vs: str | None = None) -> str | None:
+    candidates = [_which("clang")]
+    if vs:
+        root = Path(vs)
+        candidates.append(root / "VC" / "Tools" / "Llvm" / "x64" / "bin" /
+                          "clang.exe")
+    return _first_file(*candidates)
 
 
 def find_python() -> str:
@@ -117,13 +127,14 @@ def find_windows_sdk() -> tuple[str | None, str | None]:
 
 
 def check(need_build: bool = False) -> tuple[dict, list[str], list[str]]:
+    visual_studio = find_vs()
     info = {
         "python": find_python(),
         "sevenzip": find_sevenzip(),
         "rexsdk": find_rexsdk(),
-        "visual_studio": find_vs(),
-        "cmake": find_cmake(),
-        "clang": find_clang(),
+        "visual_studio": visual_studio,
+        "cmake": find_cmake(visual_studio),
+        "clang": find_clang(visual_studio),
         "winsdk": find_windows_sdk(),
     }
     errors = []
