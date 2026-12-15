@@ -17,6 +17,15 @@ with the same file, so do not edit the TOML while the game is running. The
 exception is texture quality: it is stored separately, in
 `Binaries/texture_quality.cfg` (section 4).
 
+The default profile targets a 6 GB GPU: High textures, 16× anisotropy,
+native 1920×1080 rendering (a 960×540 engine base with `resolution_scale`
+set to 2, no downsampling), FXAA, VSync off and a 60 FPS cap. The engine
+base was lowered from 1280×720 to 960×540 so that scale 2 renders exactly
+1080p; this removes the extra 1440p supersampling load while keeping the
+image sharp. The port also runs at Above Normal priority so background tasks
+do not cause frame hitches. Ready-made presets for weak GPUs (2 GB) and for
+maximum quality are in section 5.
+
 ## 1. Which files are responsible for this
 
 | File | Purpose |
@@ -45,8 +54,12 @@ Changes apply immediately and are written to `transformers_dotm.toml`.
 Texture quality is saved to `texture_quality.cfg` and takes effect after a
 restart: the game shows a restart prompt.
 
-The Antialiasing item on that screen is not wired to the port — MSAA and FXAA
-are set in the TOML (`native_2x_msaa`, `swap_post_effect`, section 3).
+The Antialiasing item on that screen controls the render scale
+(supersampling): `1×`–`4×` in the menu map to `resolution_scale` 1–4. With
+the 960×540 engine base, `2×` is native 1920×1080, `1×` is 960×540 stretched
+to the window, and `3×`/`4×` supersample above 1080p. MSAA and FXAA are not
+changed by it — they are set in the TOML (`native_2x_msaa`,
+`swap_post_effect`, section 3).
 
 ### 2.2. The port settings panel (F3)
 
@@ -84,28 +97,27 @@ Rules:
 | Key | In the template | What it does |
 |---|---|---|
 | `driver` | `'d3d12'` | ReXGlue graphics backend (`d3d12` or `vulkan`); startup only |
-| `vsync` | `true` | wait for vertical sync when presenting the frame |
+| `vsync` | `false` | vertical sync. With it off, a missed frame no longer "sticks" to 30 FPS — slowdowns are smooth, 40–60 FPS; with it on, any missed frame triples the frame time (30 FPS) |
 | `frame_limit` | `60.000` | maximum frames per second; `0` — no limit ("Unlimited" in the menu) |
 | `resolution_scale_x` | `2` | render scale along X, 1–8; higher — sharper and heavier; requires a restart ([details](#render-scale-resolution_scale)) |
 | `resolution_scale_y` | `2` | the same along Y; keep it equal to `resolution_scale_x` |
-| `anisotropic_override` | `4` | anisotropic filtering: `-1` — as in the game, `0` — off, `1`–`5` — from 1× to 16× |
+| `anisotropic_override` | `5` | anisotropic filtering: `-1` — as in the game, `0` — off, `1`–`5` — from 1× to 16× |
 
 ### Render scale (resolution_scale)
 
-`resolution_scale_x` and `resolution_scale_y` are supersampling. The game
-renders the frame not at the window resolution but at `width × scale_x` by
-`height × scale_y` pixels, after which the frame is downsampled to the
-resolution from `[ui] resolution`. For example, at `1920x1080` and scale `2`
-the scene is rendered at 3840×2160 and squeezed down to 1920×1080. Edges and
-fine details (wires, grilles, fences, subtitles) become cleaner, the
-"staircase" disappears — this anti-aliasing works on top of MSAA and FXAA.
+`resolution_scale_x` and `resolution_scale_y` set the render resolution as a
+multiple of the engine base. The port lowers the game's logical render base
+from the stock 1280×720 to 960×540; the frame is rendered at
+`960 × scale_x` by `540 × scale_y` pixels and then presented to the window
+from `[ui] resolution`.
 
-- `1` — the frame is rendered at window resolution, the lowest load;
-- `2` — the template value: four times more frame pixels (2× on each axis),
-  a noticeably cleaner image;
-- `3` and above — even sharper, but the load grows quadratically: `3` — 9× the
-  pixels, `4` — 16×. Video memory for frame buffers grows with it, so values
-  above 3–4 are usually not justified.
+- `1` — 960×540, stretched to the window: soft, the lowest load;
+- `2` — 1920×1080, native 1080p without scaling: the default; on the
+  reference RX 5600 XT it holds 60 FPS with headroom, and FXAA smooths the
+  edges;
+- `3` and above — supersampling above 1080p: `3` — 2880×1620, `4` —
+  3840×2160. The load grows quadratically and video memory for frame buffers
+  grows with it, so values above 3–4 are usually not justified.
 
 Both keys are integers from `1` to `8`, and `resolution_scale_x` must equal
 `resolution_scale_y`: with different values the frame is stretched or squeezed
@@ -121,20 +133,42 @@ How to use it:
 - the game's graphics screen has no such item.
 
 If you are short on FPS, lower the scale first rather than the window
-resolution: going `2 → 1` removes three quarters of the pixel work, while the
-screen and UI resolution stays the same. If, on the contrary, you have
-performance headroom, raise the scale to `3` and compare the image. Scale adds
-up with MSAA and FXAA in cost: for a weak PC set `1` and disable MSAA/FXAA
+resolution: going `2 → 1` cuts pixel work to a quarter, while the screen and
+UI resolution stays the same. If, on the contrary, you have performance
+headroom, raise the scale to `3` and compare the image. Scale adds up with
+MSAA and FXAA in cost: for a weak PC set `1` and disable MSAA/FXAA
 (ready-made presets are in section 5).
 
 ### [gpu.xenos]
 
 | Key | In the template | What it does |
 |---|---|---|
-| `native_2x_msaa` | `true` | hardware MSAA 2×; on a weak GPU disable it (`false`) |
-| `swap_post_effect` | `'fxaa'` | post-processing anti-aliasing: `'fxaa'`, the stronger `'fxaa_extreme'`; any other value (for example `'none'`) disables the post effect |
+| `async_shader_compilation` | `true` | compile shaders and pipelines on background threads: fewer hitches when an effect first appears |
+| `native_2x_msaa` | `false` | hardware MSAA 2×. In this port ReXGlue emulates it with two samples of 4× MSAA — expensive and almost invisible on top of FXAA or supersampling, so it is off |
+| `present_dither` | `false` | dither when presenting to an 8-bit swap chain. Off: at native 1080p with FXAA the banding in gradients is barely noticeable, and dither costs some GPU time |
 | `present_safe_area_x` | `100` | output safe area in percent; `100` — full frame; do not change unless necessary |
 | `present_safe_area_y` | `100` | the same vertically |
+| `store_shaders` | `true` | keep compiled shaders on disk and load them on later runs: no repeated compilation |
+| `swap_post_effect` | `'fxaa'` | post-processing at presentation: `'fxaa'` smooths edges at native 1080p, `'fxaa_extreme'` is stronger; `'none'` disables it (useful on a weak PC or with scale 3 and above) |
+| `texture_cache_memory_limit_hard` | `2048` | hard texture cache limit, MB: once exceeded, old textures are evicted immediately |
+| `texture_cache_memory_limit_render_to_texture` | `96` | render-to-texture cache limit, MB; at a render scale above 1 it is added to soft/hard |
+| `texture_cache_memory_limit_soft` | `1280` | soft texture cache limit, MB: above it, textures unused for longer than `soft_lifetime` are evicted |
+| `texture_cache_memory_limit_soft_lifetime` | `60` | how many seconds a texture may stay idle above the soft limit |
+| `clear_memory_page_state` | `false` | reset guest memory page state before a frame. Disabling it noticeably lowers CPU load in heavy scenes; set `true` only if you see texture artifacts |
+
+The larger texture cache is the main performance reserve with High textures:
+the game stops constantly evicting and reloading the same textures, so there
+are fewer streaming hitches. The values target a 6 GB GPU and 8 GB of RAM. If
+you have less than 4 GB of VRAM or the game runs out of memory, lower
+`soft`/`hard` to `768`/`1536` and `render_to_texture` to `64`. With plenty of
+memory, you can raise `soft`/`hard` to `1536`/`2560`.
+
+### [gpu.d3d12]
+
+| Key | In the template | What it does |
+|---|---|---|
+| `use_fuzzy_alpha_epsilon` | `true` | compare alpha test values with a 0.001 tolerance so leaves, fences and hair do not flicker on NVIDIA GPUs; the difference is invisible on other GPUs |
+| `pipeline_creation_threads` | `4` | background D3D12 pipeline build threads; `-1` — auto; 4 removes hitches when an effect first appears |
 
 ### [ui]
 
@@ -182,17 +216,19 @@ Texture quality is stored separately from the TOML: a single digit in the
 
 | Value | Level |
 |---|---|
-| `0` | Low (default) |
+| `0` | Low |
 | `1` | Medium |
-| `2` | High |
+| `2` | High (default) |
 
+- The installer creates the file with `2` (High) if the game has no saved
+  choice yet. The port also uses High when the file is missing.
 - On the game's graphics screen the choice is saved to this file
   automatically.
 - The selected level is applied on the next game launch: the port passes it to
   the game through its own setter, because the stock settings loading does not
   work in this build.
 - The file can also be edited manually (with the game closed): write a single
-  number `0`, `1` or `2`. If the file is missing, Low is assumed.
+  number `0`, `1` or `2`.
 - If the game folder is read-only, the port will not be able to save the
   choice — run the game as administrator or move it to a writable folder.
 
@@ -202,7 +238,7 @@ Weak PC (low load):
 
 ```toml
 [gpu]
-vsync = true
+vsync = false
 frame_limit = 40.000
 resolution_scale_x = 1
 resolution_scale_y = 1
@@ -211,6 +247,11 @@ anisotropic_override = 0
     [gpu.xenos]
     native_2x_msaa = false
     swap_post_effect = 'none'
+    clear_memory_page_state = false
+    texture_cache_memory_limit_hard = 1024
+    texture_cache_memory_limit_render_to_texture = 64
+    texture_cache_memory_limit_soft = 768
+    texture_cache_memory_limit_soft_lifetime = 30
 
 [ui]
 resolution = '1280x720'
@@ -219,19 +260,24 @@ video_mode_height = 720
 fullscreen = true
 ```
 
-Quality over frame rate:
+Maximum sharpness (if you have GPU headroom):
 
 ```toml
 [gpu]
 vsync = false
-frame_limit = 0.000
+frame_limit = 60.000
 resolution_scale_x = 3
 resolution_scale_y = 3
 anisotropic_override = 5
 
     [gpu.xenos]
-    native_2x_msaa = true
-    swap_post_effect = 'fxaa_extreme'
+    native_2x_msaa = false
+    swap_post_effect = 'none'
+    clear_memory_page_state = false
+    texture_cache_memory_limit_hard = 2560
+    texture_cache_memory_limit_render_to_texture = 128
+    texture_cache_memory_limit_soft = 1536
+    texture_cache_memory_limit_soft_lifetime = 90
 ```
 
 Restart the game after editing. Texture quality is set separately: `2` in
@@ -247,7 +293,7 @@ TOML write error).
 | Symptom | Cause | Solution |
 |---|---|---|
 | Settings from the graphics screen are not saved | the folder is read-only, antivirus | run as administrator, check permissions on `Binaries` |
-| Texture quality is Low again after a restart | `texture_quality.cfg` is missing or not writable | check the file and permissions; select the quality on the graphics screen once more |
+| Texture quality is Low again after a restart | `texture_quality.cfg` contains `0` or is not writable | write `2`, check permissions; select High on the graphics screen once more |
 | Resolution/window is not what is in the TOML | the game was running during the edit and overwrote the file | close the game and fix it again |
 | Changes from the F3 panel are gone after exit | **Save to config** was not pressed | press it before exiting or edit the TOML manually |
 | The F3 panel does not open | the `settings` bind in `[ui.bind]` was changed | press the new key or restore `'F3'` |

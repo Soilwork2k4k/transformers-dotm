@@ -96,8 +96,9 @@ void LogFormat(const char* format, ...) {
 // value in-session, but its load path is a stub on this build, so the menu
 // resets to Low after a restart. The choice is kept next to the executable and
 // handed back to the game's own setter the first time the menu asks for it.
-int g_texq_saved = 0;
-bool g_texq_saved_valid = false;
+// High is the default so fresh installations get the full-resolution textures.
+int g_texq_saved = 2;
+bool g_texq_saved_valid = true;
 bool g_texq_file_loaded = false;
 bool g_texq_applied = false;
 

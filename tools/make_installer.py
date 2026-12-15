@@ -170,7 +170,7 @@ def main(argv: list[str] | None = None) -> int:
         exe_hash = sha256(out_exe)
         zip_hash = sha256(out_zip)
         with open(sums, "w", encoding="ascii", newline="\n") as handle:
-            handle.write("# DOTM installer 1.2.0\n")
+            handle.write("# DOTM installer 1.3.0\n")
             handle.write("# size: %d bytes  %s\n"
                          % (os.path.getsize(out_exe), os.path.basename(out_exe)))
             handle.write("# size: %d bytes  %s\n"

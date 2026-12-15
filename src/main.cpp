@@ -22,6 +22,11 @@
 namespace {
 
 #ifdef _WIN32
+void ApplyProcessPriority() {
+  // Keep frame pacing ahead of background work without starving the desktop.
+  SetPriorityClass(GetCurrentProcess(), ABOVE_NORMAL_PRIORITY_CLASS);
+}
+
 void ApplyWindowIdentity(rex::ui::IUISystem& ui) {  auto native = ui.GetNativeWindow();
   if (!native || native->type != rex::NativeWindow::Type::kWin32 || !native->window) {
     return;
@@ -110,6 +115,9 @@ class TransformersDotmApp : public rex::app::TitleApp {
 };
 
 static int DotmMain(TransformersDotmApp& app, const rex::CLIArgList& args) {
+#ifdef _WIN32
+  ApplyProcessPriority();
+#endif
   if (!app.Init(args)) {
     return app.Shutdown();
   }

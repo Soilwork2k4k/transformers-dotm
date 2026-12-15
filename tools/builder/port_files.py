@@ -150,6 +150,12 @@ def copy_port(port_dir: str, dst: str, game_root: str) -> int:
         if os.path.isfile(saved):
             copy_file(saved, os.path.join(dst, "texture_quality.cfg"))
             copied += 1
+        elif os.path.isfile(os.path.join(game_root, "default.xex")):
+            # Fresh installation: default to the full-resolution textures.
+            with open(os.path.join(dst, "texture_quality.cfg"), "w",
+                      encoding="ascii", newline="\n") as handle:
+                handle.write("2\n")
+            copied += 1
     if not os.path.isfile(os.path.join(dst, "dotm.ico")):
         for candidate in (os.path.join(PROJECT, "assets", "dotm.ico"),
                           os.path.join(game_root, "Binaries", "dotm.ico")):

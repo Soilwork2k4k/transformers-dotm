@@ -12,15 +12,15 @@
 | Параметр | Значение |
 |---|---|
 | В ZIP | `DOTM_Installer.exe` (один файл) |
-| Внутри exe | `DotmSetup.exe` + `payload/` (775 файлов, 70 папок) |
-| Payload в распакованном виде | около 145 МБ |
+| Внутри exe | `DotmSetup.exe` + `payload/` (767 файлов, 70 папок) |
+| Payload в распакованном виде | около 137 МБ |
 | Игровые данные | нет `default.xex`, нет полных `*.xxx`, нет `Coalesced.*`; локализация — план `ruplan` |
 
 Точные размеры и SHA256 лежат в `SHA256SUMS.txt` рядом с установщиком.
-Текущая сборка: `DOTM_Installer.exe` — 29 321 807 байт (28,0 МБ), SHA256
-`e86af89adb2436b032b9abc2d31fac1c3265bf2802a59ef667464dc5dd577adc`;
-`DOTM_Installer.zip` — 29 321 977 байт (28,0 МБ), SHA256
-`6b25caec8571ad74fd04122cfb7968d2b130037ef327c49a99f76517feaf954a`.
+Текущая сборка: `DOTM_Installer.exe` — 28 945 209 байт (27,6 МБ), SHA256
+`daf1699cdbfa63d1899ccda8d4e1bc07d9248d78fee610fd142bc353197434f9`;
+`DOTM_Installer.zip` — 28 945 379 байт (27,6 МБ), SHA256
+`f749c71bcc0a0f22475fcf615e3cc5e2943f497c810e863a59636c6b7d5db270`.
 Проверка:
 
 ```bat
@@ -43,7 +43,7 @@ certutil -hashfile setup\DOTM_Installer.exe SHA256
 |---|---|
 | `payload/python/` | компактный Python 3.14: интерпретатор, DLL и стандартная библиотека |
 | `payload/tools/` | `builder/build_game.py`, `builder/port_files.py`, `builder/delta.py`, `builder/toolchain.py`, `builder/ui_strings.py`, `builder/ruplan.py`, `check_ru.py`, `xdvdfs.py`, `switch_language.ps1`, `ru/coalx.py`, `ru/pkg.py`, `ru/lzo1x.py`, `ru/subsrewrite.py`, `ru/upkprops.py` |
-| `payload/port/` | `transformers_dotm.exe`, `rex*.dll`, SDL3/Tracy, MSVC runtime, `transformers_dotm.toml`; `dotm.ico`, если есть в сборке (иначе берётся из `assets/`). `texture_quality.cfg` в payload нет — его создаёт сам порт при первом изменении качества текстур |
+| `payload/port/` | `transformers_dotm.exe`, `rex*.dll`, SDL3/Tracy, MSVC runtime, `transformers_dotm.toml`; `dotm.ico`, если есть в сборке (иначе берётся из `assets/`). `texture_quality.cfg` в payload нет — установщик создаёт его со значением `2` (High), если в игре ещё нет сохранённого выбора |
 | `payload/ruplan/` | `manifest.json` и компактные данные локализации: 93 таблицы субтитров, 4 набора правок UI/шрифтов, 2 набора правок `Coalesced`, правка `Startup_RUS.xxx` |
 | `payload/examples/` | шаблон `transformers_dotm.toml` |
 | `payload/LICENSES/`, notices | лицензии ReXGlue, SDL3, Tracy, Python, 7-Zip и уведомления |

@@ -2,18 +2,30 @@
 root = '{{GAME_ROOT}}/Binaries'
 
 [gpu]
-anisotropic_override = 4
+anisotropic_override = 5
 driver = 'd3d12'
 frame_limit = 60.000
 resolution_scale_x = 2
 resolution_scale_y = 2
-vsync = true
+vsync = false
 
     [gpu.xenos]
-    native_2x_msaa = true
+    async_shader_compilation = true
+    native_2x_msaa = false
+    present_dither = false
     present_safe_area_x = 100
     present_safe_area_y = 100
+    store_shaders = true
     swap_post_effect = 'fxaa'
+    texture_cache_memory_limit_hard = 2048
+    texture_cache_memory_limit_render_to_texture = 96
+    texture_cache_memory_limit_soft = 1280
+    texture_cache_memory_limit_soft_lifetime = 60
+    clear_memory_page_state = false
+
+    [gpu.d3d12]
+    pipeline_creation_threads = 4
+    use_fuzzy_alpha_epsilon = true
 
 [kernel]
 user_language = 12

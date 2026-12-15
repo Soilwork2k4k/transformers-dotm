@@ -25,8 +25,9 @@ patches are applied by the port in memory at launch. Details:
 ## Features
 
 - ReXGlue 0.12.0, Windows x64, D3D12.
-- 1920×1080, 60 fps cap, `resolution_scale` ×2, FXAA, 2× MSAA, anisotropic
-  filtering.
+- Native 1920×1080 rendering: the engine base is 960×540 and
+  `resolution_scale` ×2 gives 1920×1080, with FXAA, a 60 fps cap, High
+  textures, 16× anisotropic filtering and a larger texture cache.
 - Keyboard and mouse; all bindings are configurable in
   `Binaries/transformers_dotm.toml`.
 - The graphics screen in the game menu (**Settings → Graphics**, in the

@@ -114,6 +114,9 @@ out\build\win-amd64\Release\*.dll
 `rexglue codegen` runs automatically as part of the build. The first run is
 long: it analyzes the xex and generates C++ into `generated/`. The
 `generated/` folder is not committed — it is created from your dump.
+Immediately after codegen, before compilation, the build applies the
+960×540 render-base patch with `tools/patch_render_540p.cmake`; it is
+idempotent and re-applied automatically if the generated sources change.
 
 ## If something does not build
 

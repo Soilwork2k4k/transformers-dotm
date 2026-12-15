@@ -12,15 +12,15 @@ standard release wrapper; the exe inside it is not compressed again.
 | Parameter | Value |
 |---|---|
 | In the ZIP | `DOTM_Installer.exe` (a single file) |
-| Inside the exe | `DotmSetup.exe` + `payload/` (775 files, 70 folders) |
-| Payload unpacked | about 145 MB |
+| Inside the exe | `DotmSetup.exe` + `payload/` (767 files, 70 folders) |
+| Payload unpacked | about 137 MB |
 | Game data | no `default.xex`, no full `*.xxx`, no `Coalesced.*`; the localization is the `ruplan` plan |
 
 Exact sizes and SHA256 values are in `SHA256SUMS.txt` next to the installer.
-The current build: `DOTM_Installer.exe` — 29 321 807 bytes (28.0 MB), SHA256
-`e86af89adb2436b032b9abc2d31fac1c3265bf2802a59ef667464dc5dd577adc`;
-`DOTM_Installer.zip` — 29 321 977 bytes (28.0 MB), SHA256
-`6b25caec8571ad74fd04122cfb7968d2b130037ef327c49a99f76517feaf954a`.
+The current build: `DOTM_Installer.exe` — 28 945 209 bytes (27.6 MB), SHA256
+`daf1699cdbfa63d1899ccda8d4e1bc07d9248d78fee610fd142bc353197434f9`;
+`DOTM_Installer.zip` — 28 945 379 bytes (27.6 MB), SHA256
+`f749c71bcc0a0f22475fcf615e3cc5e2943f497c810e863a59636c6b7d5db270`.
 Verification:
 
 ```bat
@@ -44,7 +44,7 @@ warn you.
 |---|---|
 | `payload/python/` | a compact Python 3.14: interpreter, DLLs and the standard library |
 | `payload/tools/` | `builder/build_game.py`, `builder/port_files.py`, `builder/delta.py`, `builder/toolchain.py`, `builder/ui_strings.py`, `builder/ruplan.py`, `check_ru.py`, `xdvdfs.py`, `switch_language.ps1`, `ru/coalx.py`, `ru/pkg.py`, `ru/lzo1x.py`, `ru/subsrewrite.py`, `ru/upkprops.py` |
-| `payload/port/` | `transformers_dotm.exe`, `rex*.dll`, SDL3/Tracy, the MSVC runtime, `transformers_dotm.toml`; `dotm.ico` if present in the build (otherwise it is taken from `assets/`). There is no `texture_quality.cfg` in the payload — the port itself creates it on the first texture quality change |
+| `payload/port/` | `transformers_dotm.exe`, `rex*.dll`, SDL3/Tracy, the MSVC runtime, `transformers_dotm.toml`; `dotm.ico` if present in the build (otherwise it is taken from `assets/`). There is no `texture_quality.cfg` in the payload — the installer creates it with `2` (High) if the game has no saved choice yet |
 | `payload/ruplan/` | `manifest.json` and compact localization data: 93 subtitle tables, 4 UI/font edit sets, 2 `Coalesced` edit sets, a `Startup_RUS.xxx` edit |
 | `payload/examples/` | the `transformers_dotm.toml` template |
 | `payload/LICENSES/`, notices | ReXGlue, SDL3, Tracy, Python and 7-Zip licenses and notices |

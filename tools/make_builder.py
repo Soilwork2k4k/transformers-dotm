@@ -32,7 +32,7 @@ BUILDER_MODULES = ("build_game.py", "builder_launch.py", "port_files.py",
 RU_MODULES = ("coalx.py", "pkg.py", "lzo1x.py", "subsrewrite.py",
               "upkprops.py")
 TOOL_FILES = ("check_ru.py", "configure_manifest.py", "patch_xex.py",
-              "switch_language.ps1", "xdvdfs.py")
+              "patch_render_540p.cmake", "switch_language.ps1", "xdvdfs.py")
 SKIP_DIRS = {"__pycache__", ".git", "out", "generated", "payload",
              "payload_builder", "dist", "dist_builder", "_build", "pack",
              "logs", ".pytest_cache"}
