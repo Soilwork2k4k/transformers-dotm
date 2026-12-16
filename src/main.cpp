@@ -17,6 +17,7 @@
 #endif
 
 #include "generated/default/transformers_dotm_init.h"
+#include "transformers_dotm_cursor.h"
 #include "xex_runtime_patch.h"
 
 namespace {
@@ -130,6 +131,7 @@ static int DotmMain(TransformersDotmApp& app, const rex::CLIArgList& args) {
   ApplyWindowIdentity(app.GetUI());
 #endif
   if (app.LaunchTitle()) {
+    dotm::InitializeNativeCursor(app.GetUI(), app.GetTitleRuntime().GetGuestHeap());
     app.Run();
   }
   return app.Shutdown();

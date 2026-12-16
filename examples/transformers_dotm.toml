@@ -30,6 +30,9 @@ vsync = false
 [kernel]
 user_language = 12
 
+[runtime]
+title_memory_mb = 0
+
 [hid]
 keybind_a = 'Space'
 keybind_b = 'Escape,G'

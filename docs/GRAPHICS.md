@@ -207,6 +207,12 @@ High: игра перестаёт постоянно выгружать и за�
 `user_language = 12` выбирает русский язык. Меняйте его только через
 `SwitchLanguage.cmd` в корне игры — см. [LANGUAGE.md](LANGUAGE.md).
 
+### [runtime]
+
+| Ключ | В шаблоне | Что делает |
+|---|---|---|
+| `title_memory_mb` | `0` | лимит памяти заголовка (title memory) в МиБ. `0` снимает ограничение; по умолчанию ReXGlue даёт заголовку 480 МиБ, `512` — вся физическая память консоли. Без снятия лимита игра через несколько загрузок и роликов упирается в него и аварийно завершается: в логе порта появляются `BaseHeap::Alloc over the title memory budget` и `PhysicalHeap::AllocRange unable to alloc physical memory in parent heap`, а игра пишет `OOM trying to allocate ...` и закрывается с `ACCESS_VIOLATION` |
+
 ## 4. texture_quality.cfg
 
 Качество текстур хранится отдельно от TOML: одна цифра в файле
@@ -295,3 +301,4 @@ anisotropic_override = 5
 | Изменения из панели F3 пропали после выхода | не нажата кнопка **Save to config** | нажать её до выхода или поправить TOML вручную |
 | Панель F3 не открывается | изменён бинд `settings` в `[ui.bind]` | нажать новую клавишу или вернуть `'F3'` |
 | После смены папки игры чёрный экран / ошибка файлов | устарели `root`/`game_root` в TOML | переустановить порт в новую папку |
+| Игра вылетает через несколько минут загрузок и роликов (`ACCESS_VIOLATION`, в логе `BaseHeap::Alloc over the title memory budget`) | в TOML нет `[runtime] title_memory_mb = 0` (старый конфиг) | при закрытой игре добавить в `Binaries/transformers_dotm.toml` секцию `[runtime]` с `title_memory_mb = 0` или переустановить порт |

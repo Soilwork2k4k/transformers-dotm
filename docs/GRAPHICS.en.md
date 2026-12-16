@@ -209,6 +209,12 @@ Several keys for one action are listed comma-separated: `'Escape,G'`.
 `user_language = 12` selects Russian. Change it only via `SwitchLanguage.cmd`
 in the game root — see [LANGUAGE.en.md](LANGUAGE.en.md).
 
+### [runtime]
+
+| Key | In the template | What it does |
+|---|---|---|
+| `title_memory_mb` | `0` | title memory limit in MiB. `0` removes the cap; ReXGlue defaults to 480 MiB for the title, `512` is the console's entire physical memory. With the cap in place the game runs out of title memory after a few loading screens and cutscenes and aborts: the port log shows `BaseHeap::Alloc over the title memory budget` and `PhysicalHeap::AllocRange unable to alloc physical memory in parent heap`, then the game prints `OOM trying to allocate ...` and closes with `ACCESS_VIOLATION` |
+
 ## 4. texture_quality.cfg
 
 Texture quality is stored separately from the TOML: a single digit in the
@@ -298,3 +304,4 @@ TOML write error).
 | Changes from the F3 panel are gone after exit | **Save to config** was not pressed | press it before exiting or edit the TOML manually |
 | The F3 panel does not open | the `settings` bind in `[ui.bind]` was changed | press the new key or restore `'F3'` |
 | Black screen / file error after moving the game folder | `root`/`game_root` in the TOML are stale | reinstall the port into the new folder |
+| The game crashes after a few minutes of loading screens and cutscenes (`ACCESS_VIOLATION`, log shows `BaseHeap::Alloc over the title memory budget`) | the TOML has no `[runtime] title_memory_mb = 0` (old config) | with the game closed, add a `[runtime]` section with `title_memory_mb = 0` to `Binaries/transformers_dotm.toml`, or reinstall the port |

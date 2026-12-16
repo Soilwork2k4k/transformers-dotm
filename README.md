@@ -200,6 +200,7 @@ and recalculates `dotm_runtime.ini`. Details, language codes and limitations:
 | Graphics settings are not saved | the game folder is read-only / antivirus | run as administrator, check permissions; log `%TEMP%\dotm_menu.log`, see [docs/GRAPHICS.en.md](docs/GRAPHICS.en.md) |
 | `SwitchLanguage.cmd` does not work | the game is in a protected folder or `_lang_stock`/`_lang_rus` were deleted | run as administrator; if the backups were deleted, reinstall the game |
 | Wrong language or squares after switching | `dotm_runtime.ini` or the font was not updated | run `SwitchLanguage.cmd` again; see [docs/LANGUAGE.en.md](docs/LANGUAGE.en.md) |
+| The game crashes after a few minutes of loading screens and cutscenes | the config does not lift the ReXGlue title memory cap (480 MiB) | with the game closed, add `[runtime]` with `title_memory_mb = 0` to `Binaries/transformers_dotm.toml`, or reinstall the port; see [docs/GRAPHICS.en.md](docs/GRAPHICS.en.md) |
 
 ## Building from Sources
 

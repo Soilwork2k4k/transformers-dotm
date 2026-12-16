@@ -32,6 +32,7 @@ add_custom_target(transformers_dotm_render_patch DEPENDS "${DOTM_RENDER_PATCH_ST
 
 # Host sources. src/main.cpp stays on the executable.
 set(TRANSFORMERSDOTM_HOST_SOURCES src/transformers_dotm_hooks.cpp
+                                  src/transformers_dotm_cursor.cpp
                                   src/transformers_dotm_menu.cpp
                                   src/xex_runtime_patch.cpp)
 
