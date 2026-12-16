@@ -155,14 +155,15 @@ def _changed_chunks(pkg: Pkg, ops: list[tuple[int, int, bytes]]) -> list[int]:
 
 
 def _rebuild_chunks(path: str, image: bytes, chunks: list[int],
-                    label: str, log) -> None:
+                    label: str, log, partial: bool = False) -> None:
     temp = path + ".dotmnew"
     shutil.copy2(path, temp)
     try:
         for index in sorted(chunks):
             package = Pkg(temp)
             uoff, usize, _, _ = package.chunks[index]
-            data = package.rebuild(image, uoff, uoff + usize)
+            data = package.rebuild(image, uoff, uoff + usize,
+                                   partial=partial)
             with open(temp, "wb") as handle:
                 handle.write(data)
         if Pkg(temp).decompress() != image:
@@ -187,7 +188,8 @@ def _apply_package(game_root: str, entry: dict, ops_blob: bytes, log) -> None:
     if sha256_bytes(edited) != entry["target_sha256"]:
         raise PlanError("localization edit mismatch: %s" % target)
     chunks = _changed_chunks(package, ops)
-    _rebuild_chunks(path, edited, chunks, target, log)
+    _rebuild_chunks(path, edited, chunks, target, log,
+                    partial=bool(entry.get("partial_blocks")))
 
 
 def _apply_raw(game_root: str, entry: dict, ops_blob: bytes, log) -> None:

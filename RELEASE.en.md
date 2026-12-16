@@ -114,9 +114,9 @@ about 10 GB of free space. Python, 7-Zip and Visual C++ are not required.
 ## Installation
 1. Download DOTM_Installer.zip and unpack it.
 2. Verify the SHA256 of the archive:
-   `2412c432bccbd4c023f5552a7a522e47a8ce72d497e8c86dd1ab452fb45bd784`.
+   `b79cade07a529d914f29567868403ae844ef3e1d581f9e87a5a4ea16d15d4e76`.
    SHA256 of the installer inside:
-   `2a28f70fe97bd1114d18d0834b4fed35e3187e199e3cc29e78ff8241fbce849a`.
+   `27e964925db93e6fa690af7391edb6abf594ffc4292f9758b8680756a70f0a26`.
 3. Run DOTM_Installer.exe, choose the window language, specify your Xbox 360
    ISO and an empty installation folder, then choose the Russian localization
    or the original files.

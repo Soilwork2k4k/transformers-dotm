@@ -113,11 +113,26 @@ class Pkg:
             image += out
         return bytes(image)
 
-    def rebuild(self, image, edit_from=0, edit_to=0):
+    def decompress_chunk(self, i):
+        uoff, usize, coff, csize = self.chunks[i]
+        blob = self.chunk_blobs[i]
+        off = blob["hdr_end"]
+        out = bytearray()
+        for c, u in blob["blocks"]:
+            raw = self.data[off:off + c]
+            out += raw if c == u else lzo_decompress(raw, u)
+            off += c
+        if len(out) != usize:
+            raise ValueError("chunk %d size mismatch" % i)
+        return bytes(out)
+
+    def rebuild(self, image, edit_from=0, edit_to=0, partial=False):
         """Rebuild the file using `image` as logical content.
 
         Chunks overlapping [edit_from, edit_to) are recompressed; the rest are
-        copied byte-for-byte from the original package.
+        copied byte-for-byte from the original package. With partial only
+        blocks whose content changed are recompressed (with verified LZO),
+        while unchanged blocks and chunks keep their original bytes.
         """
         if len(image) != self.chunks[-1][0] + self.chunks[-1][1]:
             raise ValueError("logical image size mismatch")
@@ -128,17 +143,27 @@ class Pkg:
                 blob_bytes = self.data[blob["off"]:blob["off"] + csize]
             else:
                 payload = image[uoff:uoff + usize]
+                orig_payload = self.decompress_chunk(i) if partial else None
                 parts = []
                 p = 0
+                orig_off = blob["hdr_end"]
                 for bi, (c, u) in enumerate(blob["blocks"]):
                     raw = bytes(payload[p:p + u])
-                    comp = lzo_compress(raw)
-                    if len(comp) >= u:
-                        comp = raw
+                    if partial and raw == orig_payload[p:p + u]:
+                        comp = self.data[orig_off:orig_off + c]
                     else:
-                        if lzo_decompress(comp, u) != raw:
+                        comp = lzo_compress(raw)
+                        if len(comp) >= u:
+                            if partial:
+                                raise RuntimeError(
+                                    "compressed block did not shrink chunk %d block %d"
+                                    % (i, bi))
+                            comp = raw
+                        elif lzo_decompress(comp, u) != raw:
                             raise RuntimeError("block verify failed chunk %d block %d"
                                                % (i, bi))
+                    if partial:
+                        orig_off += c
                     parts.append((len(comp), u, comp))
                     p += u
                 sum_c = 0

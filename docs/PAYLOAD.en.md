@@ -12,15 +12,15 @@ standard release wrapper; the exe inside it is not compressed again.
 | Parameter | Value |
 |---|---|
 | In the ZIP | `DOTM_Installer.exe` (a single file) |
-| Inside the exe | `DotmSetup.exe` + `payload/` (767 files, 70 folders) |
-| Payload unpacked | about 137 MB |
+| Inside the exe | `DotmSetup.exe` + `payload/` (775 files, 70 folders) |
+| Payload unpacked | about 138 MB |
 | Game data | no `default.xex`, no full `*.xxx`, no `Coalesced.*`; the localization is the `ruplan` plan |
 
 Exact sizes and SHA256 values are in `SHA256SUMS.txt` next to the installer.
-The current build: `DOTM_Installer.exe` — 28 944 812 bytes (27.6 MB), SHA256
-`2a28f70fe97bd1114d18d0834b4fed35e3187e199e3cc29e78ff8241fbce849a`;
-`DOTM_Installer.zip` — 28 944 982 bytes (27.6 MB), SHA256
-`2412c432bccbd4c023f5552a7a522e47a8ce72d497e8c86dd1ab452fb45bd784`.
+The current build: `DOTM_Installer.exe` — 29 322 628 bytes (28.0 MB), SHA256
+`27e964925db93e6fa690af7391edb6abf594ffc4292f9758b8680756a70f0a26`;
+`DOTM_Installer.zip` — 29 322 798 bytes (28.0 MB), SHA256
+`b79cade07a529d914f29567868403ae844ef3e1d581f9e87a5a4ea16d15d4e76`.
 Verification:
 
 ```bat
