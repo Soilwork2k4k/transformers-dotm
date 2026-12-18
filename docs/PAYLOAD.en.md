@@ -17,10 +17,10 @@ standard release wrapper; the exe inside it is not compressed again.
 | Game data | no `default.xex`, no full `*.xxx`, no `Coalesced.*`; the localization is the `ruplan` plan |
 
 Exact sizes and SHA256 values are in `SHA256SUMS.txt` next to the installer.
-The current build: `DOTM_Installer.exe` — 29 322 628 bytes (28.0 MB), SHA256
-`27e964925db93e6fa690af7391edb6abf594ffc4292f9758b8680756a70f0a26`;
-`DOTM_Installer.zip` — 29 322 798 bytes (28.0 MB), SHA256
-`b79cade07a529d914f29567868403ae844ef3e1d581f9e87a5a4ea16d15d4e76`.
+The current build: `DOTM_Installer.exe` — 29 338 643 bytes (28.0 MB), SHA256
+`7a9cba60f8146b756b00f19838d23c908606438b2c95a5b3cc6863158b072083`;
+`DOTM_Installer.zip` — 29 338 813 bytes (28.0 MB), SHA256
+`815d5bb7dd9d620bdd5c39f44d816683e63c3d95fd23c2c66228f72af1611bd3`.
 Verification:
 
 ```bat

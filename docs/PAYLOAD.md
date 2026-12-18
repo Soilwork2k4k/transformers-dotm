@@ -17,10 +17,10 @@
 | Игровые данные | нет `default.xex`, нет полных `*.xxx`, нет `Coalesced.*`; локализация — план `ruplan` |
 
 Точные размеры и SHA256 лежат в `SHA256SUMS.txt` рядом с установщиком.
-Текущая сборка: `DOTM_Installer.exe` — 29 322 628 байт (28,0 МБ), SHA256
-`27e964925db93e6fa690af7391edb6abf594ffc4292f9758b8680756a70f0a26`;
-`DOTM_Installer.zip` — 29 322 798 байт (28,0 МБ), SHA256
-`b79cade07a529d914f29567868403ae844ef3e1d581f9e87a5a4ea16d15d4e76`.
+Текущая сборка: `DOTM_Installer.exe` — 29 338 643 байт (28,0 МБ), SHA256
+`7a9cba60f8146b756b00f19838d23c908606438b2c95a5b3cc6863158b072083`;
+`DOTM_Installer.zip` — 29 338 813 байт (28,0 МБ), SHA256
+`815d5bb7dd9d620bdd5c39f44d816683e63c3d95fd23c2c66228f72af1611bd3`.
 Проверка:
 
 ```bat

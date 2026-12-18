@@ -30,7 +30,7 @@ sys.path.insert(0, os.path.join(HERE, "builder"))
 
 from make_payload import copy_python  # noqa: E402
 from port_files import (  # noqa: E402
-    PORT_EXE, TOML_NAME, copy_port, prepare_toml,
+    PORT_EXE, TOML_NAME, copy_port, copy_runtime, find_runtime_dir, prepare_toml,
 )
 
 BUILDER_MODULES = ("build_game.py", "port_files.py", "delta.py", "toolchain.py",
@@ -67,10 +67,18 @@ def run(cmd: list[str]) -> None:
 
 
 def stage_payload(payload: str, port_dir: str, ruplan: str, python_root: str,
-                  no_python: bool) -> None:
+                  no_python: bool, runtime_dir: str | None = None,
+                  no_runtime: bool = False) -> None:
     os.makedirs(os.path.join(payload, "port"))
     copied = copy_port(port_dir, os.path.join(payload, "port"), PROJECT)
     print("port: %d file(s)" % copied)
+    if not no_runtime:
+        runtime = find_runtime_dir(runtime_dir)
+        if runtime:
+            added = copy_runtime(runtime, os.path.join(payload, "port"))
+            print("MSVC runtime: %d DLL(s)" % added)
+        else:
+            print("warning: MSVC runtime not found")
 
     toml_template = os.path.join(PROJECT, "examples", TOML_NAME)
     if not os.path.isfile(toml_template):
@@ -118,6 +126,11 @@ def main(argv: list[str] | None = None) -> int:
                         help="localization plan (default: payload_builder/ruplan)")
     parser.add_argument("--python", default=sys.base_prefix,
                         help="Python installation to bundle")
+    parser.add_argument("--runtime-dir",
+                        help="folder with the MSVC runtime DLLs "
+                             "(default: auto-detect Visual Studio redist)")
+    parser.add_argument("--no-runtime", action="store_true",
+                        help="do not add the MSVC runtime DLLs")
     parser.add_argument("--no-python", action="store_true",
                         help="do not copy Python (local test with system Python)")
     parser.add_argument("--out-dir", default=os.path.join(PROJECT, "dist_installer"),
@@ -150,7 +163,8 @@ def main(argv: list[str] | None = None) -> int:
     try:
         payload = os.path.join(staging, "payload")
         os.makedirs(payload)
-        stage_payload(payload, port_dir, ruplan, python_root, args.no_python)
+        stage_payload(payload, port_dir, ruplan, python_root, args.no_python,
+                      args.runtime_dir, args.no_runtime)
 
         if not args.skip_launcher:
             run([sys.executable, os.path.join(HERE, "installer", "build_launcher.py")])
@@ -170,7 +184,7 @@ def main(argv: list[str] | None = None) -> int:
         exe_hash = sha256(out_exe)
         zip_hash = sha256(out_zip)
         with open(sums, "w", encoding="ascii", newline="\n") as handle:
-            handle.write("# DOTM installer 1.4.0\n")
+            handle.write("# DOTM installer 1.4.5\n")
             handle.write("# size: %d bytes  %s\n"
                          % (os.path.getsize(out_exe), os.path.basename(out_exe)))
             handle.write("# size: %d bytes  %s\n"
