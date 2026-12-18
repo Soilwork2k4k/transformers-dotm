@@ -14,6 +14,7 @@
 #include <rex/kernel/heap.h>
 #include <rex/memory/mapped_ptr.h>
 #include <rex/module.h>
+#include <rex/ppc/call.h>
 #include <rex/ppc/context.h>
 #include <rex/ppc/hook.h>
 #include <rex/types.h>
@@ -93,8 +94,21 @@ constexpr int kMaxParentClimb = 16;
 
 constexpr u16 kPadDPadUp = 0x0001;
 constexpr u16 kPadDPadDown = 0x0002;
+constexpr u16 kPadStart = 0x0010;
 constexpr u16 kPadA = 0x1000;
 constexpr u16 kPadB = 0x2000;
+
+// PressStart text field sits at stage x 0..1121, y 360..404 with centered glyphs.
+constexpr float kPressStartCenterX = 560.0f;
+constexpr float kPressStartHalfWidth = 220.0f;
+constexpr float kPressStartYMin = 360.0f;
+constexpr float kPressStartYMax = 404.0f;
+constexpr float kMainMenuProbeX = 250.0f;
+constexpr float kMainMenuProbeY = 365.0f;
+
+constexpr auto kCursorIdleHide = std::chrono::seconds(5);
+constexpr auto kBackRetryInterval = std::chrono::milliseconds(140);
+constexpr int kBackMaxAttempts = 12;
 
 std::atomic<float> g_host_display_width{1920.0f};
 std::atomic<float> g_host_display_height{1080.0f};
@@ -310,6 +324,7 @@ struct FrameStep {
 std::mutex g_mutex;
 std::unordered_map<u32, MovieEntry> g_movies;
 std::atomic<bool> g_menu_active{false};
+std::atomic<u32> g_menu_epoch{0};
 u32 g_active_inner = 0;
 u64 g_next_serial = 0;
 std::deque<HostInputEvent> g_host_events;
@@ -318,6 +333,7 @@ std::deque<PadAction> g_pad_queue;
 u16 g_active_pad_bits = 0;
 std::chrono::steady_clock::time_point g_hold_until{};
 std::chrono::steady_clock::time_point g_gap_until{};
+bool g_back_request = false;
 
 rex::kernel::ISystemHeap* g_guest_heap = nullptr;
 u32 g_event_scratch = 0;
@@ -329,7 +345,15 @@ float g_last_hover_x = 0.0f;
 float g_last_hover_y = 0.0f;
 int g_footer_down_kind = 0;  // 1 accept, 2 back
 int g_footer_down_side = 0;  // 1 left, 2 right
-u32 g_pause_row_container = 0;  // mc_subMenu parent shared by OptionStepper rows
+bool g_press_start_armed = false;
+u32 g_expected_focus_inner = 0;
+u32 g_expected_focus = 0;
+std::atomic<int> g_diag_listener_depth{0};
+bool g_back_pending = false;
+u32 g_back_inner = 0;
+u32 g_back_focus = 0;
+int g_back_attempts = 0;
+std::chrono::steady_clock::time_point g_back_next{};
 
 void RefreshMenuStateLocked() {
   const MovieEntry* best = nullptr;
@@ -360,9 +384,12 @@ void RefreshMenuStateLocked() {
     g_frame_queue.clear();
     g_pad_queue.clear();
     g_active_pad_bits = 0;
+    g_back_request = false;
   }
   if (changed) {
     g_frame_queue.clear();
+    g_back_request = false;
+    g_menu_epoch.fetch_add(1, std::memory_order_relaxed);
   }
 }
 
@@ -536,14 +563,10 @@ void RequestBackEscape() {
   if (!g_menu_active.load(std::memory_order_relaxed) || !g_active_inner) {
     return;
   }
-  const u32 inner = g_active_inner;
-  const size_t before = g_frame_queue.size();
-  QueueKeyTapLocked(inner, 27);
-  if (g_frame_queue.size() != before) {
-    static std::atomic<int> logs{0};
-    if (logs.fetch_add(1, std::memory_order_relaxed) < 12) {
-      CursorLog("back request -> esc key inner=%08X", inner);
-    }
+  g_back_request = true;
+  static std::atomic<int> logs{0};
+  if (logs.fetch_add(1, std::memory_order_relaxed) < 12) {
+    CursorLog("back request queued inner=%08X", g_active_inner);
   }
 }
 
@@ -656,6 +679,210 @@ u32 GetFocusPointer(rex::u8* base, rex::u8* inner) {
   return target;
 }
 
+u32 GetDisplayParent(rex::u8* base, u32 obj) {
+  if (obj < 0x10000 || obj >= 0x80000000 || (obj & 3) != 0) {
+    return 0;
+  }
+  const u32 parent = ReadBe32(Guest(base, obj) + kDisplayObjectParentOffset);
+  if (parent < 0x10000 || parent >= 0x80000000 || (parent & 3) != 0 || parent == obj) {
+    return 0;
+  }
+  return parent;
+}
+
+bool IsAncestorOrSelf(rex::u8* base, u32 ancestor, u32 obj) {
+  if (!ancestor || !obj) {
+    return false;
+  }
+  u32 current = obj;
+  for (int i = 0; i <= kMaxParentClimb && current; ++i) {
+    if (current == ancestor) {
+      return true;
+    }
+    current = GetDisplayParent(base, current);
+  }
+  return false;
+}
+
+bool IsGuestFocusable(PPCContext& ctx, rex::u8* base, u32 obj) {
+  if (obj < 0x10000 || obj >= 0x80000000 || (obj & 3) != 0) {
+    return false;
+  }
+  const u32 vtable = ReadBe32(Guest(base, obj));
+  if (vtable < 0x80000000 || vtable >= 0xC0000000 || (vtable & 3) != 0) {
+    return false;
+  }
+  const u32 slot = ReadBe32(Guest(base, vtable + 220));
+  if (slot < 0x80000000 || slot >= 0xC0000000 || (slot & 3) != 0) {
+    return false;
+  }
+  PPCFunc* fn = rex::ppc::ResolveFunction(slot);
+  if (!fn) {
+    return false;
+  }
+  return rex::ppc::Call<u8>(ctx, base, *fn, obj) != 0;
+}
+
+u32 ResolveFocusableTarget(PPCContext& ctx, rex::u8* base, u32 hovered,
+                          u32* out_first_focusable = nullptr) {
+  u32 current = hovered;
+  u32 first = 0;
+  u32 highest = 0;
+  for (int i = 0; i <= kMaxParentClimb && current; ++i) {
+    if (IsGuestFocusable(ctx, base, current)) {
+      if (!first) {
+        first = current;
+      }
+      highest = current;
+    }
+    current = GetDisplayParent(base, current);
+  }
+  if (out_first_focusable) {
+    *out_first_focusable = first;
+  }
+  return highest;
+}
+
+constexpr u32 kDisplayObjectHitDisabledFlag = 0x00000400u;
+
+struct StaleBranchPatch {
+  static constexpr int kMaxPatched = 32;
+  u32 addr[kMaxPatched] = {};
+  u32 orig[kMaxPatched] = {};
+  u32 vtable[kMaxPatched] = {};
+  u32 parent[kMaxPatched] = {};
+  int count = 0;
+
+  bool Add(rex::u8* base, u32 branch) {
+    for (int i = 0; i < count; ++i) {
+      if (addr[i] == branch) {
+        return false;
+      }
+    }
+    if (count >= kMaxPatched) {
+      return false;
+    }
+    rex::u8* obj = Guest(base, branch);
+    const u32 flags = ReadBe32(obj + 160);
+    if (flags & kDisplayObjectHitDisabledFlag) {
+      return false;
+    }
+    addr[count] = branch;
+    orig[count] = flags;
+    vtable[count] = ReadBe32(obj);
+    parent[count] = ReadBe32(obj + kDisplayObjectParentOffset);
+    WriteBe32(obj + 160, flags | kDisplayObjectHitDisabledFlag);
+    ++count;
+    return true;
+  }
+
+  void Restore(rex::u8* base) {
+    for (int i = count - 1; i >= 0; --i) {
+      rex::u8* obj = Guest(base, addr[i]);
+      if (ReadBe32(obj) != vtable[i] ||
+          ReadBe32(obj + kDisplayObjectParentOffset) != parent[i]) {
+        continue;
+      }
+      const u32 cur = ReadBe32(obj + 160);
+      if (cur & kDisplayObjectHitDisabledFlag) {
+        WriteBe32(obj + 160, cur & ~kDisplayObjectHitDisabledFlag);
+      }
+    }
+    count = 0;
+  }
+};
+
+bool IsHitInActiveFocusGroup(PPCContext& ctx, rex::u8* base, u32 focus_norm, u32 hit) {
+  if (!focus_norm || !hit) {
+    return true;
+  }
+  if (IsAncestorOrSelf(base, focus_norm, hit) || IsAncestorOrSelf(base, hit, focus_norm)) {
+    return true;
+  }
+  const u32 target = ResolveFocusableTarget(ctx, base, hit);
+  if (!target) {
+    return false;
+  }
+  if (target == focus_norm || IsAncestorOrSelf(base, target, focus_norm) ||
+      IsAncestorOrSelf(base, focus_norm, target)) {
+    return true;
+  }
+  const u32 focus_parent = GetDisplayParent(base, focus_norm);
+  const u32 target_parent = GetDisplayParent(base, target);
+  return focus_parent && target_parent && focus_parent == target_parent;
+}
+
+u32 StaleBranchRoot(rex::u8* base, u32 focus_norm, u32 hit) {
+  u32 current = hit;
+  for (int i = 0; i <= kMaxParentClimb && current; ++i) {
+    const u32 parent = GetDisplayParent(base, current);
+    if (!parent) {
+      break;
+    }
+    if (parent == focus_norm || IsAncestorOrSelf(base, parent, focus_norm)) {
+      break;
+    }
+    current = parent;
+  }
+  if (!current || current == focus_norm || IsAncestorOrSelf(base, current, focus_norm)) {
+    return 0;
+  }
+  return current;
+}
+
+u32 HitTestActiveAtStage(PPCContext& ctx, rex::u8* base, u32 inner_addr, u32 focus_before,
+                         float stage_x, float stage_y, StaleBranchPatch& patch) {
+  const u32 focus_norm = focus_before ? ResolveFocusableTarget(ctx, base, focus_before) : 0;
+  if (!focus_norm) {
+    return HitTestAtStage(ctx, base, inner_addr, stage_x, stage_y);
+  }
+  for (int attempt = 0; attempt < 6; ++attempt) {
+    const u32 hit = HitTestAtStage(ctx, base, inner_addr, stage_x, stage_y);
+    if (!hit) {
+      return 0;
+    }
+    if (IsHitInActiveFocusGroup(ctx, base, focus_norm, hit)) {
+      return hit;
+    }
+    const u32 stale = StaleBranchRoot(base, focus_norm, hit);
+    if (!stale || !patch.Add(base, stale)) {
+      return 0;
+    }
+  }
+  return 0;
+}
+
+void LogHoverChain(PPCContext& ctx, rex::u8* base, u32 hovered, u32 focus_before, u32 target,
+                   u32 focus_after_event, float stage_x, float stage_y) {
+  static std::atomic<int> logs{0};
+  if (logs.fetch_add(1, std::memory_order_relaxed) >= 1024) {
+    return;
+  }
+  char chain[360];
+  int offset = 0;
+  u32 current = hovered;
+  for (int i = 0; i <= kMaxParentClimb && current && offset < static_cast<int>(sizeof(chain)) - 48;
+       ++i) {
+    const u32 vtable = ReadBe32(Guest(base, current));
+    const bool focusable = IsGuestFocusable(ctx, base, current);
+    const int written = std::snprintf(chain + offset, sizeof(chain) - offset, "%s%08X(vt=%08X,f=%d)",
+                                      i ? " > " : "", current, vtable, focusable ? 1 : 0);
+    if (written <= 0) {
+      break;
+    }
+    offset += written;
+    if (offset >= static_cast<int>(sizeof(chain))) {
+      offset = static_cast<int>(sizeof(chain)) - 1;
+      break;
+    }
+    current = GetDisplayParent(base, current);
+  }
+  chain[offset] = 0;
+  CursorLog("hover chain stage=(%.1f,%.1f) hovered=%08X focus_before=%08X target=%08X "
+            "focus_after_event=%08X [%s]",
+            stage_x, stage_y, hovered, focus_before, target, focus_after_event, chain);
+}
+
 void FocusGfxOnTarget(PPCContext& ctx, rex::u8* base, rex::u8* inner, u32 inner_addr,
                       u32 target) {
   if (!target) {
@@ -667,7 +894,7 @@ void FocusGfxOnTarget(PPCContext& ctx, rex::u8* base, rex::u8* inner, u32 inner_
   }
   GfxSetFocus(ctx, base, inner_addr, target, 0);
   static std::atomic<int> focus_logs{0};
-  if (focus_logs.fetch_add(1, std::memory_order_relaxed) < 64) {
+  if (focus_logs.fetch_add(1, std::memory_order_relaxed) < 2048) {
     CursorLog("hover focus inner=%08X old=%08X target=%08X now=%08X", inner_addr, current,
               target, GetFocusPointer(base, inner));
   }
@@ -714,14 +941,20 @@ void EnsureFocusForInjectedPad(PPCContext& ctx, rex::u8* base, u32 inner_addr) {
   if (!MapHostToStage(base, inner_addr, g_last_hover_x, g_last_hover_y, stage_x, stage_y)) {
     return;
   }
-  const u32 target = HitTestAtStage(ctx, base, inner_addr, stage_x, stage_y);
+  const u32 hovered = HitTestAtStage(ctx, base, inner_addr, stage_x, stage_y);
+  if (!hovered) {
+    return;
+  }
+  const u32 target = ResolveFocusableTarget(ctx, base, hovered);
   if (!target) {
     return;
   }
   GfxSetFocus(ctx, base, inner_addr, target, 0);
+  const u32 now = GetFocusPointer(base, inner);
   static std::atomic<int> logs{0};
   if (logs.fetch_add(1, std::memory_order_relaxed) < 16) {
-    CursorLog("pad focus inner=%08X target=%08X", inner_addr, target);
+    CursorLog("pad focus inner=%08X hovered=%08X target=%08X now=%08X", inner_addr, hovered,
+              target, now);
   }
 }
 
@@ -749,7 +982,7 @@ void LogTransformOnce(rex::u8* base, u32 inner) {
             ReadBe32(Guest(base, inner + kInnerMouseCountOffset)));
 }
 
-void FlushHostInput(PPCContext& ctx, rex::u8* base, u32 self) {
+void FlushHostInput(PPCContext& ctx, rex::u8* base, u32 self, StaleBranchPatch& hit_patch) {
   if (!base || !self) {
     return;
   }
@@ -758,6 +991,8 @@ void FlushHostInput(PPCContext& ctx, rex::u8* base, u32 self) {
   FrameStep frame_step;
   bool is_prompt_movie = false;
   bool is_pause_movie = false;
+  bool is_frontend_movie = false;
+  bool new_back_request = false;
   {
     std::lock_guard lock(g_mutex);
     if (!g_menu_active.load(std::memory_order_relaxed) || g_active_inner != self) {
@@ -772,7 +1007,9 @@ void FlushHostInput(PPCContext& ctx, rex::u8* base, u32 self) {
       g_frame_queue.pop_front();
       has_frame_step = true;
     }
-    if (events.empty() && !has_frame_step) {
+    new_back_request = g_back_request;
+    g_back_request = false;
+    if (events.empty() && !has_frame_step && !g_back_pending && !new_back_request) {
       return;
     }
     for (const auto& [self_addr, entry] : g_movies) {
@@ -781,6 +1018,7 @@ void FlushHostInput(PPCContext& ctx, rex::u8* base, u32 self) {
         const std::string lower = ToLowerAscii(entry.name);
         is_prompt_movie = lower.find("messageprompt") != std::string::npos;
         is_pause_movie = lower.find("pause") != std::string::npos;
+        is_frontend_movie = lower.find("frontend") != std::string::npos;
         break;
       }
     }
@@ -792,7 +1030,8 @@ void FlushHostInput(PPCContext& ctx, rex::u8* base, u32 self) {
     g_last_hover_inner = self;
     g_footer_down_kind = 0;
     g_footer_down_side = 0;
-    g_pause_row_container = 0;
+    g_press_start_armed = false;
+    g_back_pending = false;
   }
   if (ReadBe32(inner + kInnerMouseCountOffset) == 0) {
     WriteBe32(inner + kInnerMouseCountOffset, 1);
@@ -809,6 +1048,43 @@ void FlushHostInput(PPCContext& ctx, rex::u8* base, u32 self) {
   }
   if (!EnsureEventScratch()) {
     return;
+  }
+
+  const auto frame_now = std::chrono::steady_clock::now();
+  if (new_back_request) {
+    g_back_pending = true;
+    g_back_inner = self;
+    g_back_focus = GetFocusPointer(base, inner);
+    g_back_attempts = 0;
+    g_back_next = frame_now;
+    CursorLog("back pending start inner=%08X focus=%08X", self, g_back_focus);
+  }
+  if (g_back_pending) {
+    if (g_back_inner != self) {
+      g_back_pending = false;
+    } else {
+      const u32 focus_now = GetFocusPointer(base, inner);
+      if (focus_now != g_back_focus) {
+        CursorLog("back pending done inner=%08X focus %08X -> %08X", self, g_back_focus,
+                  focus_now);
+        g_back_pending = false;
+      } else if (g_back_attempts >= kBackMaxAttempts) {
+        CursorLog("back pending gave up inner=%08X focus=%08X", self, g_back_focus);
+        g_back_pending = false;
+      } else if (frame_now >= g_back_next) {
+        std::lock_guard lock(g_mutex);
+        if (g_menu_active.load(std::memory_order_relaxed) && g_active_inner == self) {
+          QueueKeyTapLocked(self, 27);
+        }
+        ++g_back_attempts;
+        g_back_next = frame_now + kBackRetryInterval;
+        static std::atomic<int> back_logs{0};
+        if (back_logs.fetch_add(1, std::memory_order_relaxed) < 64) {
+          CursorLog("back esc attempt=%d inner=%08X focus=%08X", g_back_attempts, self,
+                    g_back_focus);
+        }
+      }
+    }
   }
 
   const int viewport_x = static_cast<int>(ReadBe32(inner + kInnerViewportPixelsOffset));
@@ -934,71 +1210,62 @@ void FlushHostInput(PPCContext& ctx, rex::u8* base, u32 self) {
     return kind;
   };
 
-  auto parent_of = [&](u32 obj) -> u32 {
-    if (obj < 0x10000 || obj >= 0x80000000 || (obj & 3) != 0) {
+  auto resolve_logical_focus = [&](u32 hovered) -> u32 {
+    if (!hovered) {
       return 0;
     }
-    const u32 parent = ReadBe32(Guest(base, obj) + kDisplayObjectParentOffset);
-    if (parent < 0x10000 || parent >= 0x80000000 || (parent & 3) != 0 || parent == obj) {
+    const u32 focus_now = GetFocusPointer(base, inner);
+    if (focus_now && IsAncestorOrSelf(base, focus_now, hovered)) {
+      return focus_now;
+    }
+    const u32 target = ResolveFocusableTarget(ctx, base, hovered);
+    if (!target) {
+      static std::atomic<int> outside_logs{0};
+      if (outside_logs.fetch_add(1, std::memory_order_relaxed) < 32) {
+        CursorLog("hover no focusable ancestor focus=%08X hovered=%08X", focus_now, hovered);
+      }
       return 0;
     }
-    return parent;
-  };
-
-  auto is_ancestor_of = [&](u32 leaf, u32 candidate) -> bool {
-    u32 current = leaf;
-    for (int i = 0; i < kMaxParentClimb && current; ++i) {
-      if (current == candidate) {
-        return true;
-      }
-      current = parent_of(current);
-    }
-    return false;
-  };
-
-  auto climb_to_container = [&](u32 target, u32 container) -> u32 {
-    if (!container) {
-      return 0;
-    }
-    u32 current = target;
-    for (int i = 0; i < kMaxParentClimb && current; ++i) {
-      const u32 parent = parent_of(current);
-      if (!parent) {
-        return 0;
-      }
-      if (parent == container) {
-        return current;
-      }
-      current = parent;
-    }
-    return 0;
-  };
-
-  auto resolve_pause_focus = [&](u32 target, float stage_y) -> u32 {
-    (void)stage_y;
-    if (!is_pause_movie || !target) {
+    if (focus_now) {
       return target;
     }
-    const u32 cached = climb_to_container(target, g_pause_row_container);
-    if (cached) {
-      return cached;
-    }
-    // Arrow buttons resolve through AS focusTarget to their OptionStepper row.
+    // Nothing focused yet: seed focus once and let AS resolve focusTarget rows.
     GfxSetFocus(ctx, base, self, target, 0);
     const u32 now = GetFocusPointer(base, inner);
-    if (now && now != target) {
-      const u32 container = parent_of(now);
-      if (container) {
-        g_pause_row_container = container;
-      }
-      static std::atomic<int> direct_logs{0};
-      if (direct_logs.fetch_add(1, std::memory_order_relaxed) < 32) {
-        CursorLog("pause focus direct target=%08X now=%08X container=%08X", target, now,
-                  container);
-      }
-      return now;
+    static std::atomic<int> seed_logs{0};
+    if (seed_logs.fetch_add(1, std::memory_order_relaxed) < 24) {
+      CursorLog("seed focus hovered=%08X target=%08X now=%08X", hovered, target, now);
     }
-    return target;
+    return now;
+  };
+
+  auto start_footer_back = [&]() {
+    g_back_pending = true;
+    g_back_inner = self;
+    g_back_focus = GetFocusPointer(base, inner);
+    g_back_attempts = 0;
+    g_back_next = frame_now;
+    CursorLog("footer back pending start inner=%08X focus=%08X", self, g_back_focus);
+  };
+
+  auto press_start_click = [&](float stage_x, float stage_y) -> bool {
+    if (!is_frontend_movie || is_prompt_movie || is_pause_movie) {
+      return false;
+    }
+    if (std::fabs(stage_x - kPressStartCenterX) > kPressStartHalfWidth ||
+        stage_y < kPressStartYMin || stage_y > kPressStartYMax) {
+      return false;
+    }
+    if (GetFocusPointer(base, inner) != 0) {
+      return false;
+    }
+    if (HitTestAtStage(ctx, base, self, stage_x, stage_y) != 0) {
+      return false;
+    }
+    if (HitTestAtStage(ctx, base, self, kMainMenuProbeX, kMainMenuProbeY) != 0) {
+      return false;
+    }
+    return true;
   };
 
   for (const HostInputEvent& event : events) {
@@ -1008,27 +1275,59 @@ void FlushHostInput(PPCContext& ctx, rex::u8* base, u32 self) {
 
     if (event.type == HostInputType::kMove) {
       const bool in_footer = footer_in_bounds(stage_x, stage_y);
-      const u32 hovered = in_footer ? 0 : HitTestAtStage(ctx, base, self, stage_x, stage_y);
+      const u32 focus_before = GetFocusPointer(base, inner);
+      u32 hovered = 0;
+      if (!in_footer) {
+        if (focus_before && !is_prompt_movie) {
+          hovered = HitTestActiveAtStage(ctx, base, self, focus_before, stage_x, stage_y,
+                                         hit_patch);
+        } else {
+          hovered = HitTestAtStage(ctx, base, self, stage_x, stage_y);
+        }
+      }
+      u32 logical = 0;
       if (hovered) {
         g_last_hover_valid = true;
         g_last_hover_inner = self;
         g_last_hover_x = event.x;
         g_last_hover_y = event.y;
         if (!is_prompt_movie) {
-          const u32 focus_target = resolve_pause_focus(hovered, stage_y);
-          FocusGfxOnTarget(ctx, base, inner, self, focus_target);
+          logical = resolve_logical_focus(hovered);
+          if (logical) {
+            FocusGfxOnTarget(ctx, base, inner, self, logical);
+          }
         } else {
           static std::atomic<int> prompt_logs{0};
           if (prompt_logs.fetch_add(1, std::memory_order_relaxed) < 12) {
             CursorLog("prompt hover target=%08X (keep native rollover focus)", hovered);
           }
         }
+      } else if (g_last_hover_inner == self) {
+        g_last_hover_valid = false;
       }
       send_event(HostInputType::kMove, event.x, event.y, 0);
+      if (hovered && !is_prompt_movie) {
+        const u32 focus_after_event = GetFocusPointer(base, inner);
+        LogHoverChain(ctx, base, hovered, focus_before, logical, focus_after_event, stage_x,
+                      stage_y);
+        if (logical) {
+          g_expected_focus_inner = self;
+          g_expected_focus = focus_after_event ? focus_after_event : logical;
+        }
+      } else {
+        g_expected_focus_inner = 0;
+        g_expected_focus = 0;
+      }
       continue;
     }
 
     if (event.type == HostInputType::kButtonDown) {
+      g_expected_focus_inner = 0;
+      g_expected_focus = 0;
+      if (g_back_pending) {
+        g_back_pending = false;
+        CursorLog("back pending cancelled by click");
+      }
       const int kind = classify_footer(stage_x, stage_y);
       if (kind) {
         g_footer_down_kind = kind;
@@ -1037,11 +1336,25 @@ void FlushHostInput(PPCContext& ctx, rex::u8* base, u32 self) {
                   kind == 2 ? "back" : "accept", g_footer_down_side, stage_x, stage_y);
         continue;
       }
+      if (press_start_click(stage_x, stage_y)) {
+        g_press_start_armed = true;
+        CursorLog("press start click down stage=(%.1f,%.1f)", stage_x, stage_y);
+        continue;
+      }
+      g_press_start_armed = false;
+      if (!is_prompt_movie) {
+        const u32 focus_before = GetFocusPointer(base, inner);
+        if (focus_before) {
+          HitTestActiveAtStage(ctx, base, self, focus_before, stage_x, stage_y, hit_patch);
+        }
+      }
       send_event(HostInputType::kButtonDown, event.x, event.y, event.button);
       continue;
     }
 
     if (event.type == HostInputType::kButtonUp) {
+      g_expected_focus_inner = 0;
+      g_expected_focus = 0;
       if (g_footer_down_kind != 0) {
         const int kind = g_footer_down_kind;
         const int side = g_footer_down_side;
@@ -1051,8 +1364,7 @@ void FlushHostInput(PPCContext& ctx, rex::u8* base, u32 self) {
         const bool in_band = stage_y >= footer_geom.ymin && stage_y <= footer_geom.ymax;
         if (in_band && up_side == side) {
           if (kind == 2) {
-            QueueKeyTap(self, 27);
-            CursorLog("footer back -> esc key");
+            start_footer_back();
           } else {
             bool queued = false;
             if (g_last_hover_valid && g_last_hover_inner == self) {
@@ -1061,10 +1373,15 @@ void FlushHostInput(PPCContext& ctx, rex::u8* base, u32 self) {
               if (MapHostToStage(base, self, g_last_hover_x, g_last_hover_y, hover_sx,
                                  hover_sy)) {
                 const u32 target = HitTestAtStage(ctx, base, self, hover_sx, hover_sy);
-                if (target) {
-                  QueueHoverClick(self, g_last_hover_x, g_last_hover_y);
-                  queued = true;
-                  CursorLog("footer accept click queued target=%08X", target);
+                const u32 focus_now = GetFocusPointer(base, inner);
+                if (target && focus_now) {
+                  const u32 logical = ResolveFocusableTarget(ctx, base, target);
+                  if (logical && logical == focus_now) {
+                    QueueHoverClick(self, g_last_hover_x, g_last_hover_y);
+                    queued = true;
+                    CursorLog("footer accept click queued target=%08X focus=%08X", target,
+                              focus_now);
+                  }
                 }
               }
             }
@@ -1076,24 +1393,55 @@ void FlushHostInput(PPCContext& ctx, rex::u8* base, u32 self) {
         }
         continue;
       }
+      if (g_press_start_armed) {
+        g_press_start_armed = false;
+        if (press_start_click(stage_x, stage_y)) {
+          QueueKeyTap(self, 114);
+          CursorLog("press start click -> start key");
+          continue;
+        }
+      }
+      if (!is_prompt_movie) {
+        const u32 focus_before = GetFocusPointer(base, inner);
+        if (focus_before) {
+          HitTestActiveAtStage(ctx, base, self, focus_before, stage_x, stage_y, hit_patch);
+        }
+      }
       send_event(HostInputType::kButtonUp, event.x, event.y, event.button);
       g_last_hover_valid = false;
       continue;
     }
 
+    g_expected_focus_inner = 0;
+    g_expected_focus = 0;
     send_event(event.type, event.x, event.y, event.button);
   }
 
   if (has_frame_step) {
+    auto send_frame_event = [&](HostInputType type, float host_x, float host_y, u32 button) {
+      float sx = 0.0f;
+      float sy = 0.0f;
+      if (!is_prompt_movie && MapHostToStage(base, self, host_x, host_y, sx, sy)) {
+        const u32 focus_before = GetFocusPointer(base, inner);
+        if (focus_before) {
+          HitTestActiveAtStage(ctx, base, self, focus_before, sx, sy, hit_patch);
+        }
+      }
+      send_event(type, host_x, host_y, button);
+    };
+    if (frame_step.kind != FrameStepKind::kMouseMove) {
+      g_expected_focus_inner = 0;
+      g_expected_focus = 0;
+    }
     switch (frame_step.kind) {
       case FrameStepKind::kMouseMove:
-        send_event(HostInputType::kMove, frame_step.x, frame_step.y, 0);
+        send_frame_event(HostInputType::kMove, frame_step.x, frame_step.y, 0);
         break;
       case FrameStepKind::kButtonDown:
-        send_event(HostInputType::kButtonDown, frame_step.x, frame_step.y, 0);
+        send_frame_event(HostInputType::kButtonDown, frame_step.x, frame_step.y, 0);
         break;
       case FrameStepKind::kButtonUp:
-        send_event(HostInputType::kButtonUp, frame_step.x, frame_step.y, 0);
+        send_frame_event(HostInputType::kButtonUp, frame_step.x, frame_step.y, 0);
         break;
       case FrameStepKind::kKeyDown:
         send_key_event(5, frame_step.key_code);
@@ -1116,6 +1464,13 @@ float g_cursor_y = 540.0f;
 bool g_cursor_placed = false;
 float g_wheel_remainder = 0.0f;
 bool g_window_focused = true;
+std::chrono::steady_clock::time_point g_last_activity{};
+bool g_menu_was_active = false;
+u32 g_seen_menu_epoch = 0;
+
+void NoteCursorActivity() {
+  g_last_activity = std::chrono::steady_clock::now();
+}
 
 class NativeCursorDialog : public rex::ui::DialogBase {
  public:
@@ -1141,6 +1496,17 @@ class NativeCursorDialog : public rex::ui::DialogBase {
       g_cursor_placed = true;
     }
     if (!g_menu_active.load(std::memory_order_relaxed) || !g_window_focused) {
+      g_menu_was_active = false;
+      return true;
+    }
+    const u32 epoch = g_menu_epoch.load(std::memory_order_relaxed);
+    const auto now = std::chrono::steady_clock::now();
+    if (!g_menu_was_active || epoch != g_seen_menu_epoch) {
+      g_menu_was_active = true;
+      g_seen_menu_epoch = epoch;
+      g_last_activity = now;
+    }
+    if (now - g_last_activity >= kCursorIdleHide) {
       return true;
     }
 
@@ -1171,6 +1537,7 @@ void HandleWheel(float scroll_y) {
   if (!g_menu_active.load(std::memory_order_relaxed) || !g_window_focused) {
     return;
   }
+  NoteCursorActivity();
   g_wheel_remainder += scroll_y;
   int steps = 0;
   while (g_wheel_remainder >= 1.0f && steps < 2) {
@@ -1213,6 +1580,7 @@ class CursorEventListener : public rex::ui::IUIEventListener {
         break;
       case Type::kFocusGained:
         g_window_focused = true;
+        NoteCursorActivity();
         break;
       case Type::kFocusLost:
         g_window_focused = false;
@@ -1222,6 +1590,9 @@ class CursorEventListener : public rex::ui::IUIEventListener {
         const bool active = g_menu_active.load(std::memory_order_relaxed);
         const bool locked =
             g_input && g_input->GetPointerModeToApply() == rex::PointerMode::kLocked;
+        if (active && g_window_focused) {
+          NoteCursorActivity();
+        }
         if (locked) {
           if (active && g_window_focused) {
             g_cursor_x = std::clamp(g_cursor_x + event.dx, 0.0f, g_display_width);
@@ -1243,6 +1614,7 @@ class CursorEventListener : public rex::ui::IUIEventListener {
         if (!g_menu_active.load(std::memory_order_relaxed) || !g_window_focused) {
           break;
         }
+        NoteCursorActivity();
         if (event.button == rex::MouseButton::kLeft) {
           PushHostInput({HostInputType::kMove, g_cursor_x, g_cursor_y, 0, 0.0f});
           PushHostInput({HostInputType::kButtonDown, g_cursor_x, g_cursor_y, 0, 0.0f});
@@ -1262,6 +1634,7 @@ class CursorEventListener : public rex::ui::IUIEventListener {
         if (!g_menu_active.load(std::memory_order_relaxed) || !g_window_focused) {
           break;
         }
+        NoteCursorActivity();
         if (event.button == rex::MouseButton::kLeft) {
           PushHostInput({HostInputType::kMove, g_cursor_x, g_cursor_y, 0, 0.0f});
           PushHostInput({HostInputType::kButtonUp, g_cursor_x, g_cursor_y, 0, 0.0f});
@@ -1280,8 +1653,151 @@ class CursorEventListener : public rex::ui::IUIEventListener {
 
 REX_DETOUR(sub_83344BD0, void, (PPCContext& ctx, rex::u32 self)) {
   rex::u8* base = rex::ppc::GetBoundThread().base;
-  FlushHostInput(ctx, base, self);
+  StaleBranchPatch hit_patch;
+  FlushHostInput(ctx, base, self, hit_patch);
   original(ctx, self);
+  hit_patch.Restore(base);
+  if (base && g_expected_focus_inner == self && g_expected_focus) {
+    rex::u8* inner = Guest(base, self);
+    const u32 expected = g_expected_focus;
+    g_expected_focus_inner = 0;
+    g_expected_focus = 0;
+    const u32 now = GetFocusPointer(base, inner);
+    if (now != expected && inner && ReadBe32(inner + kInnerRootOffset) != 0) {
+      GfxSetFocus(ctx, base, self, expected, 0);
+      static std::atomic<int> override_logs{0};
+      if (override_logs.fetch_add(1, std::memory_order_relaxed) < 64) {
+        CursorLog("native focus override inner=%08X expected=%08X saw=%08X reapply=%08X", self,
+                  expected, now, GetFocusPointer(base, inner));
+      }
+    }
+  }
+}
+
+std::string DecodeGuestEventName(rex::u8* base, rex::u32 value_ptr) {
+  if (!base || value_ptr < 0x10000 || value_ptr >= 0x80000000) {
+    return {};
+  }
+  const rex::u32 str_obj = ReadBe32(Guest(base, value_ptr));
+  if (str_obj < 0x10000 || str_obj >= 0x80000000) {
+    return {};
+  }
+  rex::u8* so = Guest(base, str_obj);
+  const rex::u32 chars = ReadBe32(so + 0);
+  rex::u32 len = ReadBe32(so + 16);
+  if (chars < 0x10000 || chars >= 0x80000000 || len == 0 || len > 64) {
+    return {};
+  }
+  rex::u8* cp = Guest(base, chars);
+  std::string out;
+  out.reserve(len);
+  for (rex::u32 i = 0; i < len; ++i) {
+    const char c = static_cast<char>(cp[i]);
+    out.push_back(c >= 32 && c < 127 ? c : '.');
+  }
+  return out;
+}
+
+REX_DETOUR(sub_833A5C40, void,
+           (PPCContext& ctx, rex::u32 dispatcher, rex::u32 old_focus, rex::u32 new_focus,
+            rex::u32 controller)) {
+  static std::atomic<int> logs{0};
+  if (logs.fetch_add(1, std::memory_order_relaxed) < 8192) {
+    rex::u8* base = rex::ppc::GetBoundThread().base;
+    rex::u32 state = 0;
+    rex::u32 flag = 0xFFFFFFFFu;
+    rex::u32 old_as = 0;
+    rex::u32 new_as = 0;
+    if (base && dispatcher >= 0x10000 && dispatcher < 0x80000000) {
+      state = ReadBe32(Guest(base, dispatcher) + 120);
+      if (state >= 0x10000 && state < 0x80000000) {
+        flag = Guest(base, state)[684];
+      }
+    }
+    if (base && old_focus >= 0x10000 && old_focus < 0x80000000) {
+      old_as = ReadBe32(Guest(base, old_focus) + 148);
+    }
+    if (base && new_focus >= 0x10000 && new_focus < 0x80000000) {
+      new_as = ReadBe32(Guest(base, new_focus) + 148);
+    }
+    CursorLog("onSetFocus dispatch dispatcher=%08X state=%08X flag=%d old=%08X(oas=%08X) "
+              "new=%08X(nas=%08X) ctrl=%08X",
+              dispatcher, state, static_cast<int>(flag), old_focus, old_as, new_focus, new_as,
+              controller);
+  }
+  original(ctx, dispatcher, old_focus, new_focus, controller);
+}
+
+REX_DETOUR(sub_833A7538, rex::u32,
+           (PPCContext& ctx, rex::u32 dispatcher, rex::u32 obj, rex::u32 event_name,
+            rex::u32 callback)) {
+  static std::atomic<int> logs{0};
+  const bool log = logs.fetch_add(1, std::memory_order_relaxed) < 8192;
+  const rex::u32 result = original(ctx, dispatcher, obj, event_name, callback);
+  if (log) {
+    rex::u8* base = rex::ppc::GetBoundThread().base;
+    const std::string type = DecodeGuestEventName(base, event_name);
+    CursorLog("event dispatch dispatcher=%08X obj=%08X name=%08X type='%s' cb=%08X ret=%u",
+              dispatcher, obj, event_name, type.c_str(), callback, result);
+  }
+  return result;
+}
+
+REX_DETOUR(sub_833A74A8, void,
+           (PPCContext& ctx, rex::u32 callback, rex::u32 dispatcher, rex::u32 listener,
+            rex::u32 method)) {
+  static std::atomic<int> logs{0};
+  if (logs.fetch_add(1, std::memory_order_relaxed) < 8192) {
+    CursorLog("listener invoke cb=%08X dispatcher=%08X listener=%08X method=%08X", callback,
+              dispatcher, listener, method);
+  }
+  g_diag_listener_depth.fetch_add(1, std::memory_order_relaxed);
+  original(ctx, callback, dispatcher, listener, method);
+  g_diag_listener_depth.fetch_sub(1, std::memory_order_relaxed);
+}
+
+REX_DETOUR(sub_833A4AC8, void, (PPCContext& ctx, rex::u32 frame)) {
+  static std::atomic<int> logs{0};
+  if (g_diag_listener_depth.load(std::memory_order_relaxed) > 0 &&
+      logs.fetch_add(1, std::memory_order_relaxed) < 1024) {
+    CursorLog("diag in-listener Selection.setFocus binding frame=%08X", frame);
+  }
+  original(ctx, frame);
+}
+
+REX_DETOUR(sub_833A5550, void, (PPCContext& ctx, rex::u32 frame)) {
+  static std::atomic<int> logs{0};
+  if (g_diag_listener_depth.load(std::memory_order_relaxed) > 0 &&
+      logs.fetch_add(1, std::memory_order_relaxed) < 1024) {
+    CursorLog("diag in-listener Selection.setFocus2 binding frame=%08X", frame);
+  }
+  original(ctx, frame);
+}
+
+REX_DETOUR(sub_833A5390, void, (PPCContext& ctx, rex::u32 frame)) {
+  static std::atomic<int> logs{0};
+  if (g_diag_listener_depth.load(std::memory_order_relaxed) > 0 &&
+      logs.fetch_add(1, std::memory_order_relaxed) < 1024) {
+    CursorLog("diag in-listener Selection.getFocus binding frame=%08X", frame);
+  }
+  original(ctx, frame);
+}
+
+REX_DETOUR(sub_833A4F70, void,
+           (PPCContext& ctx, rex::u32 out_ptr, rex::u32 inner, rex::u32 controller)) {
+  static std::atomic<int> logs{0};
+  const bool log = g_diag_listener_depth.load(std::memory_order_relaxed) > 0 &&
+                   logs.fetch_add(1, std::memory_order_relaxed) < 1024;
+  original(ctx, out_ptr, inner, controller);
+  if (log) {
+    rex::u8* base = rex::ppc::GetBoundThread().base;
+    rex::u32 out = 0;
+    if (base && out_ptr >= 0x10000 && out_ptr < 0x80000000) {
+      out = ReadBe32(Guest(base, out_ptr));
+    }
+    CursorLog("diag in-listener getFocusPtr out=%08X inner=%08X ctrl=%08X", out, inner,
+              controller);
+  }
 }
 
 REX_DETOUR(sub_82F05B68, void, (PPCContext& ctx, rex::u32 self, rex::u32 exec_ctx,
