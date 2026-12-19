@@ -12,6 +12,7 @@ payload/
 payload_builder/
 dist_installer/
 dist_builder/
+dist_linux/
 _build/
 ruplan/
 tools/builder/pack/

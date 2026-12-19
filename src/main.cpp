@@ -56,6 +56,7 @@ void ApplyWindowIdentity(rex::ui::IUISystem& ui) {  auto native = ui.GetNativeWi
 #endif
 
 std::filesystem::path DefaultGameRoot() {
+  std::error_code ec;
 #ifdef _WIN32
   wchar_t buffer[MAX_PATH]{};
   if (GetModuleFileNameW(nullptr, buffer, MAX_PATH) == 0) {
@@ -63,11 +64,9 @@ std::filesystem::path DefaultGameRoot() {
   }
   const std::filesystem::path exe_dir = std::filesystem::path(buffer).parent_path();
 #else
-  std::error_code ec;
   const std::filesystem::path exe_dir =
       std::filesystem::read_symlink("/proc/self/exe", ec).parent_path();
 #endif
-  std::error_code ec;
   std::filesystem::path candidate = exe_dir;
 #ifdef _WIN32
   if (_wcsicmp(exe_dir.filename().c_str(), L"Binaries") == 0) {

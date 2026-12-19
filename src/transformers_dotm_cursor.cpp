@@ -27,6 +27,7 @@
 #include <cmath>
 #include <cstdarg>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <ctime>
 #include <deque>
@@ -113,15 +114,21 @@ constexpr int kBackMaxAttempts = 12;
 std::atomic<float> g_host_display_width{1920.0f};
 std::atomic<float> g_host_display_height{1080.0f};
 
+#if defined(_WIN32)
+constexpr std::size_t kDotmPathMax = MAX_PATH;
+#else
+constexpr std::size_t kDotmPathMax = 4096;
+#endif
+
 const char* CursorLogPath() {
-  static char path[MAX_PATH] = {};
+  static char path[kDotmPathMax] = {};
   if (path[0]) {
     return path;
   }
 #if defined(_WIN32)
-  char temp[MAX_PATH] = {};
-  const DWORD length = GetTempPathA(MAX_PATH, temp);
-  if (length == 0 || length >= MAX_PATH) {
+  char temp[kDotmPathMax] = {};
+  const DWORD length = GetTempPathA(kDotmPathMax, temp);
+  if (length == 0 || length >= kDotmPathMax) {
     return nullptr;
   }
   std::snprintf(path, sizeof(path), "%sdotm_menu.log", temp);
@@ -129,6 +136,14 @@ const char* CursorLogPath() {
   std::snprintf(path, sizeof(path), "/tmp/dotm_menu.log");
 #endif
   return path;
+}
+
+void LocalTime(std::tm& local, std::time_t seconds) {
+#if defined(_WIN32)
+  localtime_s(&local, &seconds);
+#else
+  localtime_r(&seconds, &local);
+#endif
 }
 
 std::mutex g_file_mutex;
@@ -142,7 +157,11 @@ bool CursorLogEnabled() {
   }();
   return enabled;
 #else
-  return false;
+  static const bool enabled = []() {
+    const char* value = std::getenv("DOTM_CURSOR_LOG");
+    return value && value[0] == '1' && value[1] == '\0';
+  }();
+  return enabled;
 #endif
 }
 
@@ -157,7 +176,7 @@ void CursorLog(const char* format, ...) {
   auto ms = std::chrono::duration_cast<std::chrono::milliseconds>(now) % 1000;
   std::time_t seconds = std::chrono::system_clock::to_time_t(std::chrono::system_clock::now());
   std::tm local{};
-  localtime_s(&local, &seconds);
+  LocalTime(local, seconds);
   int prefix = std::snprintf(buffer, sizeof(buffer), "%02d:%02d:%02d.%03d [cursor] ",
                              local.tm_hour, local.tm_min, local.tm_sec,
                              static_cast<int>(ms.count()));

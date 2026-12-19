@@ -17,6 +17,7 @@
 #include <cstdio>
 #include <cstring>
 #include <ctime>
+#include <filesystem>
 #include <mutex>
 #include <string>
 #include <string_view>
@@ -28,6 +29,12 @@
 
 namespace {
 
+#if defined(_WIN32)
+constexpr std::size_t kDotmPathMax = MAX_PATH;
+#else
+constexpr std::size_t kDotmPathMax = 4096;
+#endif
+
 constexpr rex::u32 kViewReturnOffset = 0x23C0;
 
 // AS2 GASValue stored at view+0x23C0: type byte at +0, boolean byte at +4,
@@ -37,14 +44,14 @@ constexpr rex::u8 kGfxTypeBoolean = 2;
 constexpr rex::u8 kGfxTypeNumber = 3;
 
 const char* MenuLogPath() {
-  static char path[MAX_PATH] = {};
+  static char path[kDotmPathMax] = {};
   if (path[0]) {
     return path;
   }
 #if defined(_WIN32)
-  char temp[MAX_PATH] = {};
-  const DWORD length = GetTempPathA(MAX_PATH, temp);
-  if (length == 0 || length >= MAX_PATH) {
+  char temp[kDotmPathMax] = {};
+  const DWORD length = GetTempPathA(kDotmPathMax, temp);
+  if (length == 0 || length >= kDotmPathMax) {
     return nullptr;
   }
   std::snprintf(path, sizeof(path), "%sdotm_menu.log", temp);
@@ -52,6 +59,48 @@ const char* MenuLogPath() {
   std::snprintf(path, sizeof(path), "/tmp/dotm_menu.log");
 #endif
   return path;
+}
+
+std::tm LocalTime(std::time_t seconds) {
+  std::tm local{};
+#if defined(_WIN32)
+  localtime_s(&local, &seconds);
+#else
+  localtime_r(&seconds, &local);
+#endif
+  return local;
+}
+
+bool ExecutableDir(char* out, std::size_t size) {
+#if defined(_WIN32)
+  char exe[kDotmPathMax] = {};
+  const DWORD length = GetModuleFileNameA(nullptr, exe, kDotmPathMax);
+  if (length == 0 || length >= kDotmPathMax) {
+    return false;
+  }
+  char* slash = std::strrchr(exe, '\\');
+  if (!slash) {
+    return false;
+  }
+  slash[1] = '\0';
+  if (std::strlen(exe) >= size) {
+    return false;
+  }
+  std::memcpy(out, exe, std::strlen(exe) + 1);
+  return true;
+#else
+  std::error_code ec;
+  const auto exe = std::filesystem::read_symlink("/proc/self/exe", ec);
+  if (ec || exe.empty()) {
+    return false;
+  }
+  const std::string dir = exe.parent_path().string() + "/";
+  if (dir.size() >= size) {
+    return false;
+  }
+  std::memcpy(out, dir.c_str(), dir.size() + 1);
+  return true;
+#endif
 }
 
 std::mutex g_log_mutex;
@@ -72,8 +121,7 @@ void LogFormat(const char* format, ...) {
   auto now = std::chrono::system_clock::now().time_since_epoch();
   auto ms = std::chrono::duration_cast<std::chrono::milliseconds>(now) % 1000;
   std::time_t seconds = std::chrono::system_clock::to_time_t(std::chrono::system_clock::now());
-  std::tm local{};
-  localtime_s(&local, &seconds);
+  const std::tm local = LocalTime(seconds);
   int prefix = std::snprintf(buffer, sizeof(buffer), "%02d:%02d:%02d.%03d ", local.tm_hour,
                              local.tm_min, local.tm_sec, static_cast<int>(ms.count()));
   std::vsnprintf(buffer + prefix, sizeof(buffer) - prefix, format, args);
@@ -103,24 +151,20 @@ bool g_texq_file_loaded = false;
 bool g_texq_applied = false;
 
 const char* TextureQualityPath() {
-  static char path[MAX_PATH] = {};
+  static char path[kDotmPathMax] = {};
   if (path[0]) {
     return path;
   }
-#if defined(_WIN32)
-  char exe[MAX_PATH] = {};
-  const DWORD length = GetModuleFileNameA(nullptr, exe, MAX_PATH);
-  if (length == 0 || length >= MAX_PATH) {
+  char dir[kDotmPathMax] = {};
+  if (!ExecutableDir(dir, sizeof(dir))) {
     return nullptr;
   }
-  char* slash = std::strrchr(exe, '\\');
-  if (!slash) {
+  const int written = std::snprintf(path, sizeof(path), "%stexture_quality.cfg", dir);
+  if (written < 0 || static_cast<std::size_t>(written) >= sizeof(path)) {
+    path[0] = '\0';
     return nullptr;
   }
-  slash[1] = '\0';
-  std::snprintf(path, sizeof(path), "%stexture_quality.cfg", exe);
-#endif
-  return path[0] ? path : nullptr;
+  return path;
 }
 
 void LoadSavedTextureQuality() {
@@ -167,24 +211,20 @@ void SaveTextureQuality(int value) {
 std::mutex g_cfg_mutex;
 
 const char* SettingsTomlPath() {
-  static char path[MAX_PATH] = {};
+  static char path[kDotmPathMax] = {};
   if (path[0]) {
     return path;
   }
-#if defined(_WIN32)
-  char exe[MAX_PATH] = {};
-  const DWORD length = GetModuleFileNameA(nullptr, exe, MAX_PATH);
-  if (length == 0 || length >= MAX_PATH) {
+  char dir[kDotmPathMax] = {};
+  if (!ExecutableDir(dir, sizeof(dir))) {
     return nullptr;
   }
-  char* slash = std::strrchr(exe, '\\');
-  if (!slash) {
+  const int written = std::snprintf(path, sizeof(path), "%stransformers_dotm.toml", dir);
+  if (written < 0 || static_cast<std::size_t>(written) >= sizeof(path)) {
+    path[0] = '\0';
     return nullptr;
   }
-  slash[1] = '\0';
-  std::snprintf(path, sizeof(path), "%stransformers_dotm.toml", exe);
-#endif
-  return path[0] ? path : nullptr;
+  return path;
 }
 
 std::string ReadWholeFile(const char* path) {

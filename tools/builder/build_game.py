@@ -27,7 +27,8 @@ sys.path.insert(0, HERE)
 
 from delta import apply_delta  # noqa: E402
 from port_files import (  # noqa: E402
-    PORT_EXE, TOML_NAME, copy_port, copy_runtime, find_runtime_dir, prepare_toml,
+    LINUX_EXE, PORT_EXE, TOML_NAME, copy_port, copy_runtime, find_runtime_dir,
+    is_linux_port, port_exe_name, prepare_toml,
 )
 from ruplan import PlanError, apply_plan, load_plan, plan_targets  # noqa: E402
 from toolchain import check as check_tools  # noqa: E402
@@ -245,6 +246,9 @@ def snapshot_startup_rus(out: str, log: Log) -> None:
 
 
 def install_language_switcher(out: str, log: Log) -> None:
+    if os.name != "nt":
+        log("language switcher: skipped on this platform")
+        return
     source = os.path.join(PROJECT, "tools", SWITCHER_PS1)
     if not os.path.isfile(source):
         raise BuildError("language switcher not found: %s" % source)
@@ -280,8 +284,9 @@ def write_runtime_hashes(out: str, log: Log) -> None:
 def copy_port_tree(out: str, port_dir: str, args, log: Log) -> None:
     binaries = os.path.join(out, "Binaries")
     os.makedirs(binaries, exist_ok=True)
+    linux_port = is_linux_port(port_dir)
     copied = copy_port(port_dir, binaries, out)
-    if not args.no_runtime:
+    if not args.no_runtime and not linux_port:
         runtime = find_runtime_dir(args.runtime_dir)
         if runtime:
             added = copy_runtime(runtime, binaries)
@@ -293,7 +298,8 @@ def copy_port_tree(out: str, port_dir: str, args, log: Log) -> None:
         template = os.path.join(PROJECT, "examples", TOML_NAME)
     if not os.path.isfile(template):
         raise BuildError("TOML template not found")
-    text = prepare_toml(template, args.language)
+    text = prepare_toml(template, args.language,
+                        driver="vulkan" if linux_port else None)
     text = text.replace("{{GAME_ROOT}}", os.path.abspath(out))
     with open(os.path.join(binaries, TOML_NAME), "w", encoding="utf-8",
               newline="") as handle:
@@ -341,6 +347,16 @@ def install_notices(out: str, log: Log) -> None:
 
 
 def make_shortcut(out: str, log: Log) -> None:
+    if os.name != "nt":
+        launcher = os.path.join(out, "Launch.sh")
+        with open(launcher, "w", encoding="utf-8", newline="\n") as handle:
+            handle.write("#!/bin/sh\n"
+                         "DIR=\"$(CDPATH= cd -- \"$(dirname -- \"$0\")\" && pwd)\"\n"
+                         "cd \"$DIR/Binaries\" || exit 1\n"
+                         "exec ./%s \"$@\"\n" % LINUX_EXE)
+        os.chmod(launcher, 0o755)
+        log("launcher: %s" % os.path.basename(launcher))
+        return
     exe = os.path.join(out, "Binaries", PORT_EXE)
     if not os.path.isfile(exe):
         log("warning: port exe missing; shortcut not created")
@@ -490,8 +506,9 @@ def command_install(args) -> int:
             port_dir = build_port(game_root, args, log)
         if not port_dir:
             raise BuildError("--port-dir is required unless --build-port is used")
-        if not os.path.isfile(os.path.join(os.path.abspath(port_dir), PORT_EXE)):
-            raise BuildError("%s not found in --port-dir" % PORT_EXE)
+        port_dir = os.path.abspath(port_dir)
+        if not os.path.isfile(os.path.join(port_dir, port_exe_name(port_dir))):
+            raise BuildError("%s not found in --port-dir" % port_exe_name(port_dir))
 
         portplan = os.path.abspath(args.portplan) if args.portplan else None
         if mode == "ru":

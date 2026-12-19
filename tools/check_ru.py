@@ -79,7 +79,10 @@ def main(argv: list[str] | None = None) -> int:
     localization = os.path.join(root, "TransGame", "Localization", "Cooked",
                                 "Xenon")
     runtime_ini = os.path.join(root, "dotm_runtime.ini")
-    exe_path = os.path.join(root, "Binaries", "transformers_dotm.exe")
+    exe_candidates = [os.path.join(root, "Binaries", name)
+                      for name in ("transformers_dotm.exe", "transformers_dotm")]
+    exe_path = next((path for path in exe_candidates if os.path.isfile(path)),
+                    exe_candidates[0])
 
     problems = 0
 

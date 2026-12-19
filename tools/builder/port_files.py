@@ -10,6 +10,7 @@ import subprocess
 
 PROJECT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 PORT_EXE = "transformers_dotm.exe"
+LINUX_EXE = "transformers_dotm"
 TOML_NAME = "transformers_dotm.toml"
 SKIP_DIRS = {"logs", "__pycache__", ".git"}
 SKIP_SUFFIXES = (".bak", ".tmp", ".log", ".pdb")
@@ -33,6 +34,14 @@ def is_skipped(name: str) -> bool:
 def copy_file(src: str, dst: str) -> None:
     os.makedirs(os.path.dirname(dst), exist_ok=True)
     shutil.copy2(src, dst)
+
+
+def is_linux_port(port_dir: str) -> bool:
+    return os.path.isfile(os.path.join(port_dir, LINUX_EXE))
+
+
+def port_exe_name(port_dir: str) -> str:
+    return LINUX_EXE if is_linux_port(port_dir) else PORT_EXE
 
 
 def find_runtime_dir(explicit: str | None) -> str | None:
@@ -100,7 +109,7 @@ def copy_runtime(runtime_dir: str, dst: str) -> int:
     return copied
 
 
-def prepare_toml(source: str, language: int) -> str:
+def prepare_toml(source: str, language: int, driver: str | None = None) -> str:
     with open(source, encoding="utf-8") as handle:
         text = handle.read()
 
@@ -123,6 +132,19 @@ def prepare_toml(source: str, language: int) -> str:
     if lang_count != 1:
         print("warning: user_language not found in %s; leaving it unchanged" % source)
 
+    if driver:
+        text, driver_count = re.subn(
+            r"(?m)^(\s*driver\s*=\s*)(['\"])[^'\"]*\2",
+            lambda m: "%s%s%s%s" % (m.group(1), m.group(2), driver, m.group(2)),
+            text, count=1)
+        if driver_count != 1:
+            raise SystemExit("error: %s must contain one [gpu] driver line" % source)
+        if driver == "vulkan":
+            text = re.sub(
+                r"(?m)^[ \t]*\[gpu\.d3d12\][ \t]*(?:#[^\r\n]*)?\r?\n"
+                r"(?:[ \t]*(?!\[)[^\r\n]*(?:\r?\n|$))*",
+                "", text)
+
     if not re.search(r"(?m)^\s*root\s*=\s*['\"]\{\{GAME_ROOT\}\}/Binaries['\"]", text) or \
             not re.search(r"(?m)^\s*game_root\s*=\s*['\"]\{\{GAME_ROOT\}\}['\"]", text):
         raise SystemExit("error: placeholder substitution failed for %s" % source)
@@ -130,9 +152,11 @@ def prepare_toml(source: str, language: int) -> str:
 
 
 def copy_port(port_dir: str, dst: str, game_root: str) -> int:
-    exe = os.path.join(port_dir, PORT_EXE)
+    linux_port = is_linux_port(port_dir)
+    exe_name = LINUX_EXE if linux_port else PORT_EXE
+    exe = os.path.join(port_dir, exe_name)
     if not os.path.isfile(exe):
-        raise SystemExit("error: %s not found in %s" % (PORT_EXE, port_dir))
+        raise SystemExit("error: %s not found in %s" % (exe_name, port_dir))
 
     copied = 0
     for name in sorted(os.listdir(port_dir)):
@@ -141,10 +165,13 @@ def copy_port(port_dir: str, dst: str, game_root: str) -> int:
             continue
         if name == TOML_NAME:
             continue
-        if name.lower().endswith(".dll") or name in (PORT_EXE, "texture_quality.cfg",
-                                                     "dotm.ico"):
+        runtime_file = (name.lower().endswith(".dll") if not linux_port
+                        else ".so" in name)
+        if runtime_file or name in (exe_name, "texture_quality.cfg", "dotm.ico"):
             copy_file(source, os.path.join(dst, name))
             copied += 1
+    if linux_port:
+        os.chmod(os.path.join(dst, exe_name), 0o755)
     if not os.path.isfile(os.path.join(dst, "texture_quality.cfg")):
         saved = os.path.join(game_root, "Binaries", "texture_quality.cfg")
         if os.path.isfile(saved):
