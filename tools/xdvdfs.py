@@ -121,31 +121,55 @@ class Xdvdfs:
                 remaining -= len(chunk)
                 sector += 1
 
-    def extract_all(self, dst: str) -> int:
-        count = 0
+    def scan_tree(self) -> list[tuple[str, dict]]:
+        """Return every entry as (relative path, entry) in depth-first order."""
+        result = []
         stack = [("", self.root_sector, self.root_size)]
         while stack:
             prefix, sector, size = stack.pop()
-            for entry in self._entries(sector, size):
+            children = self._entries(sector, size)
+            dirs = []
+            for entry in children:
                 rel = prefix + entry["name"]
-                target = os.path.join(dst, *rel.split("/"))
+                result.append((rel, entry))
                 if entry["is_dir"]:
-                    os.makedirs(target, exist_ok=True)
-                    stack.append((rel + "/", entry["sector"], entry["size"]))
-                    continue
-                os.makedirs(os.path.dirname(target) or ".", exist_ok=True)
-                remaining = entry["size"]
-                with open(target, "wb") as out:
-                    sec = entry["sector"]
-                    while remaining:
-                        chunk = self._read(sec, min(SECTOR, remaining))
-                        if not chunk:
-                            raise EOFError(rel)
-                        out.write(chunk)
-                        remaining -= len(chunk)
-                        sec += 1
-                count += 1
-        return count
+                    dirs.append((rel + "/", entry["sector"], entry["size"]))
+            stack.extend(reversed(dirs))
+        return result
+
+    def extract_all(self, dst: str, progress=None) -> int:
+        tree = self.scan_tree()
+        files = [item for item in tree if not item[1]["is_dir"]]
+        total_bytes = sum(entry["size"] for _, entry in files)
+        total_files = len(files)
+        done_bytes = 0
+        done_files = 0
+        if progress:
+            progress(done_bytes, total_bytes, done_files, total_files)
+        chunk_size = 1 << 20
+        last_report = 0
+        for rel, entry in tree:
+            target = os.path.join(dst, *rel.split("/"))
+            if entry["is_dir"]:
+                os.makedirs(target, exist_ok=True)
+                continue
+            os.makedirs(os.path.dirname(target) or ".", exist_ok=True)
+            remaining = entry["size"]
+            self._handle.seek(self.partition + entry["sector"] * SECTOR)
+            with open(target, "wb") as out:
+                while remaining:
+                    chunk = self._handle.read(min(chunk_size, remaining))
+                    if not chunk:
+                        raise EOFError(rel)
+                    out.write(chunk)
+                    remaining -= len(chunk)
+                    done_bytes += len(chunk)
+            done_files += 1
+            if progress and (done_bytes - last_report >= 4 * (1 << 20)
+                             or done_files == total_files):
+                last_report = done_bytes
+                progress(done_bytes, total_bytes, done_files, total_files)
+        return done_files
 
     def close(self):
         self._handle.close()
