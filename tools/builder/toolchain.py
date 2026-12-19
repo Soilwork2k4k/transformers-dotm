@@ -47,8 +47,8 @@ def find_rexsdk(explicit: str | None = None) -> str | None:
     candidates = [
         explicit,
         os.environ.get("REXSDK_DIR"),
-        BUILDER / "vendor" / "rexglue-sdk-0.12.0" / "win-amd64",
-        PROJECT.parent / "rexglue-sdk-0.12.0" / "win-amd64",
+        BUILDER / "vendor" / "rexglue-sdk-0.15.0" / "win-amd64",
+        PROJECT.parent / "rexglue-sdk-0.15.0" / "win-amd64",
     ]
     for item in candidates:
         if item and Path(item).is_dir():
@@ -143,7 +143,7 @@ def check(need_build: bool = False) -> tuple[dict, list[str], list[str]]:
         errors.append("Python not found; use the portable runtime or install Python 3.11+")
     if need_build:
         if not info["rexsdk"]:
-            errors.append("ReXGlue SDK 0.12.0 not found; set REXSDK_DIR")
+            errors.append("ReXGlue SDK 0.15.0 not found; set REXSDK_DIR")
         if not info["visual_studio"]:
             errors.append("Visual Studio C++ tools not found; set VS_PATH")
         if not info["cmake"]:

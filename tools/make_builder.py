@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Stage and pack the builder edition (source build, no game data).
 
-The archive contains the port sources, the localization plan and the
-toolchain scripts. It never contains ISO, xex, *.xxx, Coalesced.*, the
+The archive contains the port sources, the port patches plan, the
+localization plan and the toolchain scripts. It never contains ISO, xex, *.xxx, Coalesced.*, the
 prebuilt port or the delta pack from the public installer.
 
 Example:
@@ -70,6 +70,9 @@ def main(argv: list[str] | None = None) -> int:
                                                       "DOTM_Builder.zip"))
     parser.add_argument("--plan", default=os.path.join(PROJECT,
                                                        "payload_builder", "ruplan"))
+    parser.add_argument("--portplan", default=os.path.join(PROJECT,
+                                                           "payload_builder",
+                                                           "portplan"))
     parser.add_argument("--python", default=sys.base_prefix,
                         help="Python installation to bundle")
     parser.add_argument("--no-python", action="store_true")
@@ -79,6 +82,9 @@ def main(argv: list[str] | None = None) -> int:
     plan = os.path.abspath(args.plan)
     if not os.path.isfile(os.path.join(plan, "manifest.json")):
         raise SystemExit("error: ruplan not found: %s" % plan)
+    portplan = os.path.abspath(args.portplan)
+    if not os.path.isfile(os.path.join(portplan, "manifest.json")):
+        raise SystemExit("error: portplan not found: %s" % portplan)
     out = os.path.abspath(args.out)
     if os.path.exists(out):
         if not args.force:
@@ -105,6 +111,8 @@ def main(argv: list[str] | None = None) -> int:
         copy_file(os.path.join(PROJECT, "tools", name),
                   os.path.join(out, "tools", name))
 
+    portplan_files = copy_tree(portplan, os.path.join(out, "portplan"))
+    print("portplan: %d file(s)" % portplan_files)
     plan_files = copy_tree(plan, os.path.join(out, "ruplan"))
     print("ruplan: %d file(s)" % plan_files)
 

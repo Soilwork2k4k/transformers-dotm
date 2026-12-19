@@ -3,8 +3,9 @@
 
 Asks for the ISO, the decrypted TU0 default.xex and an empty output folder,
 applies the codegen patch to a private copy of the xex, then runs the local
-builder: extracts the game, applies the Russian plan, compiles the port from
-sources and verifies the installation.
+builder: extracts the game, applies the port plan and the Russian
+localization plan, compiles the port from sources and verifies the
+installation.
 """
 
 from __future__ import annotations
@@ -19,7 +20,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 BUILD_GAME = os.path.join(HERE, "build_game.py")
 PATCH_XEX = os.path.join(ROOT, "tools", "patch_xex.py")
-PLAN = os.path.join(ROOT, "ruplan")
+RUPLAN = os.path.join(ROOT, "ruplan")
+PORTPLAN = os.path.join(ROOT, "portplan")
 WORK = os.path.join(ROOT, "_build")
 XEX_SIZE = 26_591_232
 
@@ -82,8 +84,8 @@ def check_rexsdk(path: str) -> str:
                                "rexglueConfig.cmake"),
                   os.path.join(path, "cmake", "rexglueConfig.cmake"))
     if not any(os.path.isfile(item) for item in candidates):
-        raise LaunchError("ReXGlue SDK 0.12.0 not found at %s\n"
-                          "Point it to rexglue-sdk-0.12.0\\win-amd64" % path)
+        raise LaunchError("ReXGlue SDK 0.15.0 not found at %s\n"
+                          "Point it to rexglue-sdk-0.15.0\\win-amd64" % path)
     return path
 
 
@@ -108,10 +110,12 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     try:
-        if not os.path.isfile(os.path.join(PLAN, "manifest.json")):
-            raise LaunchError("ruplan is missing: %s" % PLAN)
+        if not os.path.isfile(os.path.join(PORTPLAN, "manifest.json")):
+            raise LaunchError("portplan is missing: %s" % PORTPLAN)
+        if not os.path.isfile(os.path.join(RUPLAN, "manifest.json")):
+            raise LaunchError("ruplan is missing: %s" % RUPLAN)
         print("Transformers: Dark of the Moon - builder edition")
-        print("Building the port and the Russian localization from your own files.")
+        print("Building the port, port patches and the Russian localization from your own files.")
         print()
         iso = ask("ISO (base TU0): ", args.iso)
         check_iso(iso)
@@ -127,7 +131,8 @@ def main(argv: list[str] | None = None) -> int:
         env["REXSDK_DIR"] = rexsdk
         command = [sys.executable, BUILD_GAME, "install",
                    "--iso", iso, "--out", out, "--build-port",
-                   "--xex", codegen_xex, "--ruplan", PLAN]
+                   "--xex", codegen_xex,
+                   "--portplan", PORTPLAN, "--ruplan", RUPLAN]
         if args.no_shortcut:
             command.append("--no-shortcut")
         print("Running the local builder; the first build can take a long time.")

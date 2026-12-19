@@ -17,6 +17,9 @@
     Перед изменением создаются копии transformers_dotm.toml.bak и
     Coalesced.ini.bak. Игру нужно перезапустить.
 
+    PC-экран настроек и ограничение 60 FPS — патчи порта, они работают в обоих
+    режимах на выбранном языке.
+
     Если игра установлена в режиме оригинальных языков (без русских файлов),
     доступны только стоковые языки; русский потребует переустановки.
 #>
@@ -398,12 +401,9 @@ Write-Host ''
 Write-Host ("Готово: {0} ({1})." -f $target.Label, $target.Code) -ForegroundColor Green
 Write-Host "Запустите игру заново."
 if ($hasRusPack -and $target.Set -ne 'rus') {
-    Write-Host 'Примечание: экран настроек остаётся русским — он переделан под PC-мышь.'
-}
-if ($hasRusPack -and $key -eq 'int') {
-    Write-Host 'English: текст и субтитры английские, но экран настроек русский.'
+    Write-Host 'PC-экран настроек и лимит 60 FPS доступны на выбранном языке.'
 }
 if (-not $hasRusPack) {
-    Write-Host 'Экран настроек стоковый; доступны English, Deutsch, Français, Español, Italiano.'
+    Write-Host 'PC-экран настроек и лимит 60 FPS установлены; доступны English, Deutsch, Français, Español, Italiano.'
 }
 exit 0

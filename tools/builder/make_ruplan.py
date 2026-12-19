@@ -1,9 +1,12 @@
 #!/usr/bin/env python3
-"""Build a Russian localization plan from a stock ISO and a prepared overlay.
+"""Build port and localization plans from a stock ISO and a prepared overlay.
 
-The plan contains only translations, font glyph edits and UI string patches.
-Stock game bytes are used for verification here and are not written to the
-plan: the player's own files are patched during installation.
+The port plan carries language-neutral PC changes (graphics/60 FPS settings,
+PC menu UI, HUD key labels); the localization plan carries translations,
+font glyph edits and Coalesced language selection and expects the port plan
+to be applied first. Stock game bytes are used for verification here and are
+not written to either plan: the player's own files are patched during
+installation.
 """
 
 from __future__ import annotations
@@ -29,7 +32,8 @@ import upkprops as up  # noqa: E402
 from coalx import decrypt_bytes, encrypt_bytes  # noqa: E402
 from pkg import Pkg  # noqa: E402
 from ruplan import (  # noqa: E402
-    PLAN_FORMAT, UI_MAGIC, UI_OP, apply_line_ops, apply_ui_ops,
+    PLAN_FORMAT, UI_MAGIC, UI_OP, _changed_chunks, _rebuild_chunks,
+    apply_line_ops, apply_ui_ops, sha256_file,
 )
 from subsrewrite import rewrite_bytes, summary  # noqa: E402
 from xdvdfs import Xdvdfs  # noqa: E402
@@ -175,6 +179,58 @@ def store_coalesced(plan_dir: str, index: int, ops) -> str:
     return rel
 
 
+# TransGame logical-image ranges that hold localization font remaps.
+# Everything else that differs in TransGame (HUD key labels, aim CDO) is a
+# port change shared by both installer modes.
+TRANSGAME_LOC_RANGES = ((0x3C0000, 0x3D0000), (0x7C0000, 0x7D0000))
+
+
+def is_transgame_loc_offset(offset: int) -> bool:
+    return any(lo <= offset < hi for lo, hi in TRANSGAME_LOC_RANGES)
+
+
+def split_language_text(stock_text: bytes, target_text: bytes) -> bytes:
+    """Return target_text with its Language= lines restored to stock values."""
+    if not stock_text.startswith(b"..BE") or not target_text.startswith(b"..BE"):
+        raise ValueError("unexpected Coalesced magic")
+    stock_blocks = stock_text[4:].split(b"ENDBLOCK")
+    target_blocks = target_text[4:].split(b"ENDBLOCK")
+    if len(stock_blocks) != len(target_blocks):
+        raise ValueError("Coalesced block count changed")
+    out = []
+    for old, new in zip(stock_blocks, target_blocks):
+        old_lines = old.split(b"\n")
+        new_lines = new.split(b"\n")
+        old_lang = [line for line in old_lines
+                    if line.lstrip().startswith(b"Language=")]
+        new_idx = [i for i, line in enumerate(new_lines)
+                   if line.lstrip().startswith(b"Language=")]
+        if len(old_lang) != len(new_idx):
+            raise ValueError("Language= line count changed")
+        restored = list(new_lines)
+        for index, line in zip(new_idx, old_lang):
+            prefix = restored[index][:len(restored[index])
+                                      - len(restored[index].lstrip())]
+            restored[index] = prefix + line.lstrip()
+        out.append(b"\n".join(restored))
+    return b"..BE" + b"ENDBLOCK".join(out)
+
+
+def port_transgame_package_hash(stock: bytes, port_image: bytes,
+                                 port_ops, label: str) -> str:
+    handle = tempfile.NamedTemporaryFile(delete=False, suffix=".xxx")
+    handle.write(stock)
+    handle.close()
+    try:
+        package = Pkg(handle.name)
+        chunks = _changed_chunks(package, port_ops)
+        _rebuild_chunks(handle.name, port_image, chunks, label,
+                        lambda *_: None, partial=True)
+        return sha256_file(handle.name)
+    finally:
+        os.remove(handle.name)
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--iso", required=True, help="stock Xbox 360 ISO (TU0)")
@@ -182,7 +238,11 @@ def main(argv: list[str] | None = None) -> int:
                         help="prepared Russian overlay (TransGame or its parent)")
     parser.add_argument("--out", default=os.path.join(PROJECT, "payload_builder",
                                                       "ruplan"),
-                        help="output plan directory")
+                        help="output localization plan directory")
+    parser.add_argument("--port-out", default=os.path.join(PROJECT,
+                                                           "payload_builder",
+                                                           "portplan"),
+                        help="output port plan directory")
     args = parser.parse_args(argv)
 
     overlay = os.path.abspath(args.overlay)
@@ -192,19 +252,24 @@ def main(argv: list[str] | None = None) -> int:
     if not os.path.isdir(overlay):
         raise SystemExit("error: overlay not found: %s" % overlay)
     out = os.path.abspath(args.out)
-    if os.path.isdir(out):
-        for name in ("ui", "subs", "coalesced"):
-            folder = os.path.join(out, name)
-            if os.path.isdir(folder):
-                for item in os.listdir(folder):
-                    os.remove(os.path.join(folder, item))
-    os.makedirs(out, exist_ok=True)
+    port_out = os.path.abspath(args.port_out)
+    for plan_dir in (out, port_out):
+        if os.path.isdir(plan_dir):
+            for name in ("ui", "subs", "coalesced"):
+                folder = os.path.join(plan_dir, name)
+                if os.path.isdir(folder):
+                    for item in os.listdir(folder):
+                        os.remove(os.path.join(folder, item))
+        os.makedirs(plan_dir, exist_ok=True)
 
     image = Xdvdfs(args.iso)
     files = []
+    port_files = []
     startup_spec = None
     counters = {"ui": 0, "subs": 0, "coalesced": 0}
+    port_counters = {"ui": 0, "coalesced": 0}
     total_target = 0
+    port_total_target = 0
     skipped_identical = 0
     failures = []
 
@@ -302,30 +367,131 @@ def main(argv: list[str] | None = None) -> int:
             if rel == "Config/Xenon/Cooked/Coalesced.ini":
                 source_text = decrypt_bytes(stock)
                 target_text = decrypt_bytes(target)
-                ops = coalesced_ops(source_text, target_text)
-                if apply_line_ops(source_text, ops) != target_text:
+                try:
+                    port_text = split_language_text(source_text, target_text)
+                except ValueError as exc:
+                    failures.append("%s: %s" % (rel, exc))
+                    continue
+                port_ops = coalesced_ops(source_text, port_text)
+                loc_ops = coalesced_ops(port_text, target_text)
+                if apply_line_ops(source_text, port_ops) != port_text:
+                    failures.append("%s: port plan verification failed" % rel)
+                    continue
+                if apply_line_ops(port_text, loc_ops) != target_text:
                     failures.append("%s: Coalesced plan verification failed" % rel)
                     continue
                 if encrypt_bytes(target_text) != target:
                     failures.append("%s: Coalesced re-encryption failed" % rel)
                     continue
-                counters["coalesced"] += 1
-                data_rel = store_coalesced(out, counters["coalesced"], ops)
-                files.append({
-                    "mode": "coalesced",
-                    "target": rel,
-                    "source": rel,
-                    "data": data_rel,
-                    "stock_sha256": sha256_bytes(stock),
-                    "target_sha256": sha256_bytes(target),
-                })
-                print("%-72s coalesced %6d op(s)" % (rel, len(ops)))
-                total_target += len(target)
+                port_bytes = encrypt_bytes(port_text)
+                port_sha = sha256_bytes(port_bytes)
+                if port_text != source_text:
+                    port_counters["coalesced"] += 1
+                    data_rel = store_coalesced(port_out,
+                                               port_counters["coalesced"],
+                                               port_ops)
+                    port_files.append({
+                        "mode": "coalesced",
+                        "target": rel,
+                        "source": rel,
+                        "data": data_rel,
+                        "stock_sha256": sha256_bytes(stock),
+                        "target_sha256": port_sha,
+                    })
+                    port_total_target += len(target)
+                    print("%-72s port coalesced %6d op(s)"
+                          % (rel, len(port_ops)))
+                if loc_ops:
+                    counters["coalesced"] += 1
+                    data_rel = store_coalesced(out, counters["coalesced"], loc_ops)
+                    files.append({
+                        "mode": "coalesced",
+                        "target": rel,
+                        "source": rel,
+                        "data": data_rel,
+                        "stock_sha256": port_sha,
+                        "target_sha256": sha256_bytes(target),
+                    })
+                    total_target += len(target)
+                    print("%-72s coalesced %6d op(s)" % (rel, len(loc_ops)))
                 continue
 
             stock_image = logical_from_bytes(stock)
             target_image = logical_from_bytes(target)
             if stock_image is not None and target_image is not None:
+                if rel == "CookedXenon/UI_FrontEnd_m.xxx":
+                    try:
+                        ops = diff_runs(stock_image, target_image)
+                    except ValueError:
+                        failures.append("%s: logical size changed" % rel)
+                        continue
+                    if apply_ui_ops(stock_image, ops) != target_image:
+                        failures.append("%s: port UI plan verification failed" % rel)
+                        continue
+                    port_counters["ui"] += 1
+                    data_rel = store_ui(port_out, port_counters["ui"], ops)
+                    port_files.append({
+                        "mode": "ui_pkg",
+                        "target": rel,
+                        "data": data_rel,
+                        "stock_sha256": sha256_bytes(stock),
+                        "target_sha256": sha256_bytes(target_image),
+                    })
+                    port_total_target += len(target_image)
+                    print("%-72s port ui %6d run(s), %d bytes"
+                          % (rel, len(ops),
+                             sum(len(item[2]) for item in ops)))
+                    continue
+                if rel == "CookedXenon/TransGame.xxx":
+                    try:
+                        ops = diff_runs(stock_image, target_image)
+                    except ValueError:
+                        failures.append("%s: logical size changed" % rel)
+                        continue
+                    port_ops = [item for item in ops
+                                if not is_transgame_loc_offset(item[0])]
+                    loc_ops = [item for item in ops
+                               if is_transgame_loc_offset(item[0])]
+                    port_image = apply_ui_ops(stock_image, port_ops)
+                    if apply_ui_ops(port_image, loc_ops) != target_image:
+                        failures.append("%s: TransGame split verification failed"
+                                        % rel)
+                        continue
+                    port_pkg_sha = sha256_bytes(stock)
+                    if port_ops:
+                        port_counters["ui"] += 1
+                        data_rel = store_ui(port_out, port_counters["ui"],
+                                            port_ops)
+                        port_files.append({
+                            "mode": "ui_pkg",
+                            "target": rel,
+                            "data": data_rel,
+                            "stock_sha256": sha256_bytes(stock),
+                            "target_sha256": sha256_bytes(port_image),
+                            "partial_blocks": True,
+                        })
+                        port_pkg_sha = port_transgame_package_hash(
+                            stock, port_image, port_ops, rel)
+                        port_total_target += len(target_image)
+                        print("%-72s port ui %6d run(s), %d bytes"
+                              % (rel, len(port_ops),
+                                 sum(len(item[2]) for item in port_ops)))
+                    if loc_ops:
+                        counters["ui"] += 1
+                        data_rel = store_ui(out, counters["ui"], loc_ops)
+                        files.append({
+                            "mode": "ui_pkg",
+                            "target": rel,
+                            "data": data_rel,
+                            "stock_sha256": port_pkg_sha,
+                            "target_sha256": sha256_bytes(target_image),
+                            "partial_blocks": True,
+                        })
+                        total_target += len(target_image)
+                        print("%-72s ui %6d run(s), %d bytes"
+                              % (rel, len(loc_ops),
+                                 sum(len(item[2]) for item in loc_ops)))
+                    continue
                 if rel == "CookedXenon/Startup_int.xxx":
                     if stock_image == target_image:
                         skipped_identical += 1
@@ -415,10 +581,27 @@ def main(argv: list[str] | None = None) -> int:
             print("error:", failure)
         return 1
 
+    created = time.strftime("%Y-%m-%dT%H:%M:%S")
+    game = "Transformers: Dark of the Moon (Xbox 360, TU0)"
+    port_manifest = {
+        "format": PLAN_FORMAT,
+        "kind": "port",
+        "game": game,
+        "created": created,
+        "files": port_files,
+        "summary": {
+            "files": len(port_files),
+            "ui": port_counters["ui"],
+            "subtitles": 0,
+            "coalesced": port_counters["coalesced"],
+            "target_bytes": port_total_target,
+        },
+    }
     manifest = {
         "format": PLAN_FORMAT,
-        "game": "Transformers: Dark of the Moon (Xbox 360, TU0)",
-        "created": time.strftime("%Y-%m-%dT%H:%M:%S"),
+        "kind": "localization",
+        "game": game,
+        "created": created,
         "files": files,
         "startup_rus": startup_spec,
         "summary": {
@@ -430,10 +613,16 @@ def main(argv: list[str] | None = None) -> int:
             "target_bytes": total_target,
         },
     }
-    with open(os.path.join(out, "manifest.json"), "w", encoding="utf-8") as handle:
-        json.dump(manifest, handle, indent=2, ensure_ascii=False)
-        handle.write("\n")
+    for plan_dir, data in ((port_out, port_manifest), (out, manifest)):
+        with open(os.path.join(plan_dir, "manifest.json"), "w",
+                  encoding="utf-8") as handle:
+            json.dump(data, handle, indent=2, ensure_ascii=False)
+            handle.write("\n")
     print()
+    print("portplan:", port_out)
+    print("files: %d (%d UI, %d Coalesced)"
+          % (len(port_files), port_counters["ui"],
+             port_counters["coalesced"]))
     print("ruplan:", out)
     print("files: %d, identical skipped: %d" % (len(files), skipped_identical))
     print("data: %d UI, %d subtitle, %d Coalesced"

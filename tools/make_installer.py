@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """Stage the installer payload and build DOTM_Installer.exe + .zip.
 
-The payload carries the prebuilt port, the localization plan (ruplan), the
-installer scripts, a portable Python runtime, licenses and notices. It never
-carries the ISO, default.xex or extracted game data: the setup extracts those
-from the player's own copy at install time.
+The payload carries the prebuilt port, the port patches plan (portplan), the
+localization plan (ruplan), the installer scripts, a portable Python runtime,
+licenses and notices. It never carries the ISO, default.xex or extracted game
+data: the setup extracts those from the player's own copy at install time.
 
 Example:
     py -3 tools/make_installer.py --port-dir "D:\\port\\Binaries" --out dist_installer
@@ -68,7 +68,8 @@ def run(cmd: list[str]) -> None:
 
 def stage_payload(payload: str, port_dir: str, ruplan: str, python_root: str,
                   no_python: bool, runtime_dir: str | None = None,
-                  no_runtime: bool = False) -> None:
+                  no_runtime: bool = False,
+                  portplan: str | None = None) -> None:
     os.makedirs(os.path.join(payload, "port"))
     copied = copy_port(port_dir, os.path.join(payload, "port"), PROJECT)
     print("port: %d file(s)" % copied)
@@ -105,6 +106,11 @@ def stage_payload(payload: str, port_dir: str, ruplan: str, python_root: str,
         raise SystemExit("error: %s not found" % licenses)
     shutil.copytree(licenses, os.path.join(payload, "LICENSES"))
 
+    if portplan:
+        port_files = sum(len(names) for _, _, names in os.walk(portplan))
+        shutil.copytree(portplan, os.path.join(payload, "portplan"),
+                        ignore=shutil.ignore_patterns("__pycache__"))
+        print("portplan: %d file(s)" % port_files)
     plan_files = sum(len(names) for _, _, names in os.walk(ruplan))
     shutil.copytree(ruplan, os.path.join(payload, "ruplan"),
                     ignore=shutil.ignore_patterns("__pycache__"))
@@ -121,6 +127,10 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--port-dir", required=True,
                         help="folder with the built transformers_dotm.exe and DLLs")
+    parser.add_argument("--portplan", default=os.path.join(PROJECT,
+                                                           "payload_builder",
+                                                           "portplan"),
+                        help="port patches plan (default: payload_builder/portplan)")
     parser.add_argument("--ruplan", default=os.path.join(PROJECT, "payload_builder",
                                                          "ruplan"),
                         help="localization plan (default: payload_builder/ruplan)")
@@ -145,6 +155,9 @@ def main(argv: list[str] | None = None) -> int:
     port_dir = os.path.abspath(args.port_dir)
     if not os.path.isfile(os.path.join(port_dir, PORT_EXE)):
         raise SystemExit("error: %s not found in %s" % (PORT_EXE, port_dir))
+    portplan = os.path.abspath(args.portplan)
+    if not os.path.isfile(os.path.join(portplan, "manifest.json")):
+        raise SystemExit("error: portplan not found: %s" % portplan)
     ruplan = os.path.abspath(args.ruplan)
     if not os.path.isfile(os.path.join(ruplan, "manifest.json")):
         raise SystemExit("error: ruplan not found: %s" % ruplan)
@@ -164,7 +177,7 @@ def main(argv: list[str] | None = None) -> int:
         payload = os.path.join(staging, "payload")
         os.makedirs(payload)
         stage_payload(payload, port_dir, ruplan, python_root, args.no_python,
-                      args.runtime_dir, args.no_runtime)
+                      args.runtime_dir, args.no_runtime, portplan)
 
         if not args.skip_launcher:
             run([sys.executable, os.path.join(HERE, "installer", "build_launcher.py")])
@@ -184,7 +197,7 @@ def main(argv: list[str] | None = None) -> int:
         exe_hash = sha256(out_exe)
         zip_hash = sha256(out_zip)
         with open(sums, "w", encoding="ascii", newline="\n") as handle:
-            handle.write("# DOTM installer 1.4.5\n")
+            handle.write("# DOTM installer 1.4.6\n")
             handle.write("# size: %d bytes  %s\n"
                          % (os.path.getsize(out_exe), os.path.basename(out_exe)))
             handle.write("# size: %d bytes  %s\n"

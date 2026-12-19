@@ -37,48 +37,34 @@ necessary: `SwitchLanguage.cmd` sits in the game root. It changes
 subtitles from the installer's backups and recomputes `dotm_runtime.ini`. See
 [LANGUAGE.md](LANGUAGE.en.md).
 
-## 2. Contents of the Russian files
+## 2. Contents of the port and localization plans
 
-The installer contains 103 Russian files (100 modified/new and 3 unchanged
-stock files added for the overlay to be complete):
+The ready-made data is part of the `DOTM_Installer.zip` installer
+(containing `DOTM_Installer.exe`, the `portplan` and `ruplan` plans, Releases
+section). It is not in the git repository: it is derived from game data.
+Neither plan contains full game files — only compact edits and SHA256 values
+of the stock and target files; at install time they are applied to the files
+from **your** ISO.
 
-| Group | Count | What it is |
-|---|---:|---|
-| `Coalesced.ini` | 1 | language, graphics, aiming, `[GFxUI.GamepadMouse]` |
-| `Coalesced.RUS` | 1 | UI and subtitle translation |
-| `Coalesced.int` | 1 | the installer adds the PC strings of the graphics screen |
-| `Startup_int.xxx` | 1 | fonts with Cyrillic |
-| `Startup_RUS.xxx` | 1 | Russian startup package |
-| `TransGame.xxx` | 1 | aiming CDO, loading font |
-| `UI_FrontEnd_m.xxx` | 1 | Russian settings, PC menu branch, logo |
-| `UI_TransEngineFonts_p.xxx` | 1 | Marker/Subtitle font remap |
-| `EngineFonts.xxx`, `UI_GFxFonts_p.xxx` | 2 | stock, not modified |
-| `*_LOC_int.xxx` | 93 | translated subtitles (8 more unchanged) |
-
-Key hashes (MD5 / SHA1 / size):
-
-`default.xex` is not part of this list: the installer leaves the stock
-encrypted file in place (26 591 232 bytes, MD5
-`edb34f6447e533b8e9ce405e4907c625`).
-
-After installation `Coalesced.int` is no longer stock: the installer adds the
-PC strings of the graphics screen to it (`DisplayModeButton` etc.). The
-resulting file is 262 212 bytes, MD5 `4f278da80155403d11a3fa623c425e71`, SHA1
-`9ba84f862142dc6486151a9d2e22484df463705b`; it is exactly this SHA1 that lands
-in `dotm_runtime.ini`.
-
-The table below shows the hashes of the files in the installed game.
-
-| File | MD5 | SHA1 | Size |
+| Plan | Files | What it changes | When it is applied |
 |---|---|---|---|
-| `Coalesced.ini` | `d76648f1115a7ef4d555676a0ac0eb7a` | `87b3db0c6ce68955648529930c019f6311a68e12` | 281 625 |
-| `Coalesced.int` | `4f278da80155403d11a3fa623c425e71` | `9ba84f862142dc6486151a9d2e22484df463705b` | 262 212 |
-| `Coalesced.RUS` | `54499cc4e1df88b347646e9103ff981c` | `79b1b9d8712967576ba925c92369cbe1f7bc153b` | 265 787 |
-| `Startup_int.xxx` | `da098706f8237744758d0e60a06ba265` | `d00becb576ff38c9a19335c97fef8616b90a0fab` | 8 295 533 |
-| `Startup_RUS.xxx` | `a9659a39841a6a987e3b6fbc7131047e` | `e0ac9ea6e305ab248ffd9181568b767f8285e6f9` | 8 224 538 |
-| `TransGame.xxx` | `b817250c88e0c093ef93d8deebc2124b` | `34fff7c38c828ba563fb9c036dfe735c22f245bb` | 13 412 280 |
-| `UI_FrontEnd_m.xxx` | `cd2b1304edea2d7aa83c38b7ad53e5b0` | `b47bba50f9f6a59291266d0cec13d98fd91f604e` | 9 821 698 |
-| `UI_TransEngineFonts_p.xxx` | `179ea2915d105b812f7cefd0e9af0fc3` | `7a8f98e1e315fcf52e71bc9e3db8c2bf8a7f4771` | 32 768 |
+| `portplan` | `Coalesced.ini`, `UI_FrontEnd_m.xxx`, `TransGame.xxx` | 60 FPS and PC graphics settings, the PC menu branch and settings screen, HUD key labels | in both modes, before `ruplan` |
+| `ruplan` | `Coalesced.ini`, `Startup_int.xxx`, `Startup_RUS.xxx`, `UI_TransEngineFonts_p.xxx`, `TransGame.xxx`, `Coalesced.RUS`, 93 `*_LOC_int.xxx` packages | `rus` language, Cyrillic fonts, Marker/Subtitle font remap, Russian text and subtitles | Russian mode only, on top of `portplan` |
+
+In addition, in both modes the installer adds the graphics-screen labels
+(`DisplayModeButton` etc.) to every stock `Coalesced.*` (`int`, `DEU`, `FRA`,
+`ESN`, `ITA`), so the graphics screen works in all six languages. The
+Russian `Coalesced.RUS` already has these strings.
+
+`default.xex` is not part of the plans: the installer leaves the stock
+encrypted file in place (26 591 232 bytes, MD5
+`edb34f6447e533b8e9ce405e4907c625`), and the port applies the
+`Coalesced.ini`/`Coalesced.int` digests from `dotm_runtime.ini` in memory at
+startup.
+
+Exact SHA256 values of the stock and target files for a specific build are in
+`payload/portplan/manifest.json`, `payload/ruplan/manifest.json` and
+`SHA256SUMS.txt` next to the installer.
 
 ## 3. Coalesced: format and tool
 
@@ -134,8 +120,11 @@ py -3 tools\ru\coalx.py roundtrip Coalesced.RUS
 
 6. Verify the installation with `check_ru.py` (see section 9).
 
-In this project `Coalesced.int` stays stock English: the Russian text lives in
-`Coalesced.RUS`. If you only edit `Coalesced.ini`, do not touch the files in
+In Russian mode `ruplan` does not change the text of `Coalesced.int`: the
+Russian text lives in `Coalesced.RUS`. But in both modes the installer adds
+the PC graphics-screen labels to `Coalesced.int` (and the other stock
+`Coalesced.*`), so after installation it is no longer fully stock. If you
+only edit `Coalesced.ini`, do not touch the files in
 `TransGame\Localization\Cooked\Xenon` — they are not related to the ini. If
 you do edit `.int`, it is safer to change values of **the same length** as in
 the original file. The Coalesced format allows a different length, but for
@@ -144,16 +133,16 @@ the original file. The Coalesced format allows a different length, but for
 
 ## 4. Coalesced.ini: exact changes
 
-File: `TransGame/Config/Xenon/Cooked/Coalesced.ini`. 21 values changed and 4
-lines added. The blocks are the internal `.ini` files.
+File: `TransGame/Config/Xenon/Cooked/Coalesced.ini`. The changes are split
+between two plans: `portplan` (9 edits, applied in both modes) and `ruplan`
+(2 edits, Russian mode only). The blocks are the internal `.ini` files.
 
-### 4.1. Language and graphics
+### 4.1. Graphics and 60 FPS (`portplan`)
 
 `TransEngine.ini` (block 11) and `Xe-TransEngine.ini` (block 23):
 
 | Key | Before | After |
 |---|---|---|
-| `Language` | `int` | `rus` |
 | `MaxSmoothedFrameRate` | `30` | `60` |
 | `PoolSize` | `200` / `160` | `256` |
 | `MinShadowResolution` | `32` | `64` |
@@ -162,35 +151,18 @@ lines added. The blocks are the internal `.ini` files.
 | `ShadowTexelsPerPixel` | `1.500000` | `2.000000` |
 | `UserMaxTextureSize` (only `Xe-TransEngine.ini`) | `2048` | `4096` |
 
-### 4.2. Aiming and reticle “stickiness”
+### 4.2. Language (`ruplan`)
 
-`Xe-TransGame.ini` (block 25):
+In both blocks (`TransEngine.ini`, `Xe-TransEngine.ini`) the line
+`Language=int` is changed to `Language=rus`. After installation
+`SwitchLanguage.cmd` changes it; the settings from 4.1 are preserved when
+switching languages.
 
-| Section / key | Before | After |
-|---|---|---|
-| `[TransGame.TnPlayerTargeting] JumpExpansionFactor` | `2.0` | `1.0` |
-| `[TransGame.TnPanStickyAdjuster] MovingStickyFactor` | `0.9` | `1.0` |
-| `[TransGame.TnPanStickyAdjuster] BothMovingStickyFactor` | `0.9` | `1.0` |
-| `[TransGame.TnPanStickyAdjuster] JumpStickyFactor` | `1.5` | `1.0` |
-| `[TransGame.TnTargetCirclePositionAdjuster] MaxStrafeSticky` | `0.99` | `0.00` |
-| `[TransGame.TnFineAimManager] _TargetSnapTimeout` | `1.0` | `0.0` |
+### 4.3. Mouse binding in menus
 
-Some of these values are duplicated in the CDO inside `TransGame.xxx` (see
-section 7): the engine uses the CDO by default and the ini for specific modes,
-so the edits are needed in both places.
-
-### 4.3. Mouse in menus
-
-Four lines are added at the end of `Xe-TransInput.ini` (block 27):
-
-```ini
-
-[GFxUI.GamepadMouse]
-X=XboxTypeS_RightX
-Y=XboxTypeS_RightY
-```
-
-This binds the mouse axes to the right stick in the Scaleform menus.
+The PC menu branch uses the `[GFxUI.GamepadMouse]` block in
+`Xe-TransInput.ini` (block 27). This is part of the PC menu, not the Russian
+translation.
 
 ### 4.4. SHA1 after editing
 
@@ -273,7 +245,7 @@ Inside is the Scaleform library `Fonts_EFIGS.gfx`. Cyrillic glyphs (codes
 283–348) and a remap table of 371 entries have been added to it; the font is
 `Distilla Cyrillic Regular`. The resulting `Startup_int.xxx` was rebuilt over
 the affected chunks. The ready file is part of the release; the hash is in the
-table above.
+the plan manifest.
 
 ### 7.2. UI_TransEngineFonts_p.xxx — Marker/Subtitle remap
 
@@ -292,44 +264,29 @@ In each pair the second `u16` is replaced with the index of the Cyrillic glyph:
 | `0xC0..0xDF` | 284 + (b − 0xC0) (`А..Я`) |
 | `0xE0..0xFF` | 316 + (b − 0xE0) (`а..я`) |
 
-### 7.3. TransGame.xxx — loading font and aiming CDO
+### 7.3. TransGame.xxx — HUD labels and loading font
 
-1. `MarkerFont` (the loading screen font): the same remap table of 371 entries
-   as above. The table offset is computed by the UFont parser, after which the
-   package is rebuilt.
-2. CDO `Default__TnPlayerTargeting`:
+The file is split between the plans:
 
-   | Offset | Before | After | Field |
-   |---|---|---|---|
-   | `0x6F29DE` | `00 00 00 01` | `00 00 00 00` | `bEnableStrafeStickiness` |
-   | `0x6F29FA` | `00 00 00 01` | `00 00 00 00` | `bEnablePanStickiness` |
-   | `0x6F2A16` | `40 00 00 00` (2.0) | `3F 80 00 00` (1.0) | `JumpExpansionFactor` |
+- `portplan` — 4 point edits of HUD key labels (2 bytes each) in the logical
+  image; the package is rebuilt over the affected chunks (`partial_blocks`);
+- `ruplan` — 316 `MarkerFont` edits (the same 371-entry remap with glyph
+  indices 283–348) in the ranges `0x3C0000..0x3D0000` and
+  `0x7C0000..0x7D0000`. The table offset is located by the UFont parser.
 
-   Rebuild: the logical range `0x6F29A6..0x6F2A34`.
+`ruplan` expects `portplan` to be applied first and validates its SHA256
+result. The aiming CDO edits from earlier builds are not part of the current
+plans.
 
-3. CDO `TnPanStickyAdjuster` and `TnTargetCirclePositionAdjuster`:
+### 7.4. UI_FrontEnd_m.xxx — PC menu and settings screen (`portplan`)
 
-   | Offset | Before | After | Field |
-   |---|---|---|---|
-   | `0x69819F` | 0.9 | 1.0 | `MovingStickyFactor` |
-   | `0x6981BB` | 0.9 | 1.0 | `BothMovingStickyFactor` |
-   | `0x6981D7` | 1.5 | 1.0 | `JumpStickyFactor` |
-   | `0x6EF3CD` | 0.1 | 0.0 | `JumpStrafeStickyFactor` |
-   | `0x6EF449` | 0.99 | 0.0 | `MaxStrafeSticky` |
-   | `0x6EF481` | 1.0 | 0.0 | `BothMovingStrafeStickyFactor` |
-   | `0x6EF4B9` | 0.05 | 0.0 | `ZeroDistanceStrafePitchFactor` |
-   | `0x6EF529` | 1.0 | 0.0 | `FullStrafeArea` |
+The whole file belongs to `portplan`, so it is applied in both modes and works
+in all languages. The main logical-image edits:
 
-   Rebuild: `0x698170..0x6EF540`.
-
-### 7.4. UI_FrontEnd_m.xxx — menu and logo
-
-Three edits in the logical image:
-
-1. `SettingsMenu.gfx` is replaced with the Russian version. The slot starts at
-   offset `0x44FA27`; the new GFX is shorter than or equal to the original and
-   is zero-padded to the original length so that the rest of the data does not
-   move.
+1. `SettingsMenu.gfx` — the language-neutral PC settings screen (slot at
+   offset `0x44FA27`; the new GFX is no longer than the original and is
+   zero-padded). The screen labels come from the selected language
+   `Coalesced.*`.
 2. In the constant pool `FrontEnd_GFX.gfx` (the pool at offset `0x17D74`
    inside the SWF) the string `mc_menuMain360` is replaced with
    `mc_menuMainPC` — the PC menu branch is enabled. The string length is the
@@ -382,9 +339,9 @@ following matter:
    The swap patch (`0x50E0F4`) is already compiled into the public port.
 2. The SHA1 of `Coalesced.ini` in `dotm_runtime.ini` — mandatory, because the
    ini contains `Language=rus`.
-3. The SHA1 of `Coalesced.int` in `dotm_runtime.ini` — the file is modified by
-   the installer (the graphics PC strings are added), so the digest is
-   different too (`9ba84f862142dc6486151a9d2e22484df463705b`).
+3. The SHA1 of `Coalesced.int` in `dotm_runtime.ini` — the installer changes
+   it (PC graphics strings are added to it and the other stock
+   `Coalesced.*`), so the digest is recomputed in both modes.
 4. `Coalesced.RUS` is not part of the SHA1 check.
 
 The installer **does not modify** `default.xex`: the game keeps the stock
@@ -401,8 +358,8 @@ py -3 tools\check_ru.py --game-root "<game folder>"
 
 The script checks that the files are present, `user_language=12`, the size and
 signature of the stock `default.xex`, and that the SHA1 in `dotm_runtime.ini`
-matches `Coalesced.ini`/`.int`. Optionally you can compare the hashes from the
-table above.
+matches `Coalesced.ini`/`.int`. Optionally you can verify SHA256 values from
+the plan `manifest.json` files and `SHA256SUMS.txt`.
 
 ## 10. Common mistakes
 

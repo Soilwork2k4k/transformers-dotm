@@ -2,9 +2,10 @@
 """Assemble a self-extracting DOTM setup from a payload and the launcher.
 
 The archive contains DotmSetup.exe at its root and the payload folder next to
-it. The payload carries the prebuilt port, the localization plan (ruplan) or
-the legacy delta pack, the installer scripts and a small Python runtime, but
-no game image, default.xex or extracted game data. The 7-Zip SFX prefix is
+it. The payload carries the prebuilt port, the port patches plan (portplan), the
+localization plan (ruplan) or the legacy delta pack, the installer scripts
+and a small Python runtime, but no game image, default.xex or extracted game
+data. The 7-Zip SFX prefix is
 prepended so the result is a single .exe that unpacks to a temporary folder
 and runs DotmSetup.exe.
 
@@ -128,10 +129,14 @@ def main(argv: list[str] | None = None) -> int:
         if not os.path.isfile(os.path.join(payload, required)):
             raise SystemExit("error: payload is missing %s" % required)
     has_ruplan = os.path.isfile(os.path.join(payload, "ruplan", "manifest.json"))
+    has_portplan = os.path.isfile(os.path.join(payload, "portplan",
+                                               "manifest.json"))
     has_pack = os.path.isfile(os.path.join(payload, "pack", "manifest.json"))
     if not has_ruplan and not has_pack:
         raise SystemExit("error: payload has neither ruplan/manifest.json "
                          "nor pack/manifest.json")
+    if has_ruplan and not has_portplan:
+        raise SystemExit("error: payload is missing portplan/manifest.json")
     if has_ruplan:
         for required in ("ruplan.py", "subsrewrite.py", "upkprops.py"):
             folder = "builder" if required == "ruplan.py" else "ru"
@@ -186,6 +191,7 @@ def main(argv: list[str] | None = None) -> int:
         ]
         if has_ruplan:
             required_archive.extend([
+                "payload/portplan/manifest.json",
                 "payload/ruplan/manifest.json",
                 "payload/tools/builder/ruplan.py",
                 "payload/tools/ru/subsrewrite.py",

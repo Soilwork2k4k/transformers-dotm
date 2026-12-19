@@ -25,8 +25,13 @@ and are installed with the game.
 `DOTM_Installer.zip` (containing `DOTM_Installer.exe`) contains:
 
 - the recompiled `transformers_dotm.exe` (a derivative of the game code);
+- the `portplan` port plan — language-neutral PC changes (60 FPS and PC
+  graphics settings in `Coalesced.ini`, the PC menu branch and settings
+  screen in `UI_FrontEnd_m.xxx`, HUD key labels in `TransGame.xxx`), applied
+  in both installer modes;
 - the `ruplan` localization plan — translations, fonts, UI and Coalesced
-  edits that are applied to the files from **your** ISO;
+  edits that are applied on top of the port plan to the files from **your**
+  ISO in Russian mode;
 - the installation tools, licenses and the bundled Python.
 
 The asset contains no full game files (`default.xex`, `*.xxx`, `Coalesced.*`,
@@ -54,8 +59,8 @@ files: as part of the Release asset, not as content of the git repository.
 2. Use their own ISO/dump; the game image is not part of the release.
 3. Understand that publishing derivative game files may infringe the
    rights of the rights holders in their jurisdiction.
-4. If necessary, build the port, the delta pack and the payload themselves
-   from their own copy — instructions are in [BUILD.md](BUILD.en.md) and
+4. If necessary, build the port, the plans and the payload themselves from
+   their own copy — instructions are in [BUILD.md](BUILD.en.md) and
    [PAYLOAD.md](PAYLOAD.en.md).
 
 ## Risks for the repository owner

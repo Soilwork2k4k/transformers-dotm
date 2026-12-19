@@ -2,14 +2,14 @@
 setlocal EnableExtensions EnableDelayedExpansion
 
 if "%REXSDK_DIR%"=="" (
-  if exist "%~dp0..\rexglue-sdk-0.12.0\win-amd64" (
-    set "REXSDK_DIR=%~dp0..\rexglue-sdk-0.12.0\win-amd64"
+  if exist "%~dp0..\rexglue-sdk-0.15.0\win-amd64" (
+    set "REXSDK_DIR=%~dp0..\rexglue-sdk-0.15.0\win-amd64"
   )
 )
 if "%REXSDK_DIR%"=="" (
   echo [ERROR] REXSDK_DIR is not set.
   echo         Point it at the ReXGlue SDK win-amd64 folder, for example:
-  echo         set REXSDK_DIR=C:\path\to\rexglue-sdk-0.12.0\win-amd64
+  echo         set REXSDK_DIR=C:\path\to\rexglue-sdk-0.15.0\win-amd64
   exit /b 1
 )
 

@@ -3,7 +3,7 @@
 # Transformers: Dark of the Moon — PC Port on ReXGlue
 
 An unofficial PC port of **Transformers: Dark of the Moon** (Xbox 360) built on
-[ReXGlue](https://github.com/rexglue/rexglue) 0.12.0 with a fully Russian
+[ReXGlue](https://github.com/rexglue/rexglue) 0.15.0 with a fully Russian
 interface, subtitles and fonts. No official Russian edition of the game
 exists: the text, fonts and UI packages were prepared by hand.
 
@@ -24,7 +24,7 @@ patches are applied by the port in memory at launch. Details:
 
 ## Features
 
-- ReXGlue 0.12.0, Windows x64, D3D12.
+- ReXGlue 0.15.0, Windows x64, D3D12.
 - Native 1920×1080 rendering: the engine base is 960×540 and
   `resolution_scale` ×2 gives 1920×1080, with FXAA, a 60 fps cap, High
   textures, 16× anisotropic filtering and a larger texture cache.
@@ -33,13 +33,15 @@ patches are applied by the port in memory at launch. Details:
 - The graphics screen in the game menu (**Settings → Graphics**, in the
   Russian interface — «Настройки» → «Графика»): texture quality
   Low/Medium/High, resolution, fullscreen/windowed, VSync, FPS limit,
-  anisotropic filtering. The selection is saved to
-  `Binaries/transformers_dotm.toml`, texture quality — to
-  `Binaries/texture_quality.cfg` (applied after a restart).
+  anisotropic filtering. The screen and the 60 FPS cap work in every
+  language: English, Deutsch, Français, Español, Italiano and Russian.
+  The selection is saved to `Binaries/transformers_dotm.toml`, texture
+  quality — to `Binaries/texture_quality.cfg` (applied after a restart).
 - Port settings panel on **F3** (ReXGlue): every TOML key, including MSAA,
   FXAA and the render scale; changes apply immediately, and are written to
   disk with the **Save to config** button.
-- PC menu branch (`mc_menuMainPC`) and a Russian settings menu.
+- PC menu branch (`mc_menuMainPC`) and a language-neutral PC settings menu
+  with labels in all six languages.
 - Russian throughout: menus, HUD, challenges, achievements, weapon and
   character descriptions, subtitles for 93 translated packages (all 101 were
   checked), Cyrillic fonts.
@@ -103,9 +105,14 @@ The installer automatically:
 
 - reads the ISO and extracts the game files;
 - **does not replace** `default.xex`: it stays exactly as it was in the ISO;
-- in Russian mode applies the localization files from the `ruplan`
-  (`Coalesced.ini`, `Coalesced.RUS`, `Startup_RUS.xxx`, fonts, 93 modified
-  subtitle packages); in original mode keeps the stock language files;
+- applies the `portplan` port patches in both modes: 60 FPS and the PC
+  graphics setup in `Coalesced.ini`, the PC menu branch, and HUD key labels;
+- in Russian mode also applies the `ruplan` localization (`Coalesced.RUS`,
+  `Startup_RUS.xxx`, fonts, 93 modified subtitle packages); in original
+  mode keeps the stock English, Deutsch, Français, Español and Italiano
+  files;
+- adds the PC settings labels to every stock language `Coalesced.*`, so
+  the graphics screen works in all languages, not only Russian;
 - installs the port into `Binaries` and substitutes the real path into the
   TOML;
 - writes the SHA1 of `Coalesced.ini`/`.int` into `dotm_runtime.ini` — the port
@@ -183,8 +190,9 @@ in the game root.
 
 The script changes `user_language` and `Language=` in the two `Coalesced.ini`
 blocks, restores the required fonts/subtitles from the installer's backups
-and recalculates `dotm_runtime.ini`. Details, language codes and limitations:
-[docs/LANGUAGE.en.md](docs/LANGUAGE.en.md).
+and recalculates `dotm_runtime.ini`. The PC settings screen and the 60 FPS
+cap are port patches and keep working in every language. Details, language
+codes and limitations: [docs/LANGUAGE.en.md](docs/LANGUAGE.en.md).
 
 ## Troubleshooting
 
@@ -213,7 +221,7 @@ it (it affects the recompiled code, so it is applied before the build):
 ```bat
 py -3 tools\patch_xex.py --input decrypted.xex --output build.xex
 py -3 tools\configure_manifest.py --game-root "<game folder>" --xex build.xex
-set REXSDK_DIR=<path>\rexglue-sdk-0.12.0\win-amd64
+set REXSDK_DIR=<path>\rexglue-sdk-0.15.0\win-amd64
 build.cmd
 ```
 
@@ -227,7 +235,7 @@ py -3 tools\make_installer.py --port-dir "out\build\win-amd64\Release"
 ```
 
 `make_installer.py` builds the launcher, stages the payload with the port,
-`ruplan`, Python and licenses, then creates `dist_installer\DOTM_Installer.exe`,
+`portplan`, `ruplan`, Python and licenses, then creates `dist_installer\DOTM_Installer.exe`,
 `DOTM_Installer.zip` and `SHA256SUMS.txt` next to it for publishing in
 Releases.
 
@@ -239,7 +247,7 @@ tools/
   builder/               install builder, delta pack, verification
   patch_xex.py           patches the decrypted xex for codegen (not for players)
   make_payload.py        prepares the installer payload (delta pack)
-  make_installer.py      builds DOTM_Installer.exe + zip from ruplan
+  make_installer.py      builds DOTM_Installer.exe + zip from portplan + ruplan
   make_builder.py        builds the builder edition from sources
   check_ru.py            verifies the installation and the selected language
   switch_language.ps1    switches the language in an installed game

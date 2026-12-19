@@ -94,7 +94,7 @@ bool HasTitleFiles(const std::filesystem::path& root) {
 
 class TransformersDotmApp : public rex::app::TitleApp {
  public:
-  TransformersDotmApp() : TitleApp("transformers_dotm", kPPCImageConfig) {}
+  TransformersDotmApp() : TitleApp("transformers_dotm", GetRecompiledModule()) {}
 
   rex::Result<void> OnTitleLaunch(rex::kernel::TitleRuntime& title) override {
     auto result = TitleApp::OnTitleLaunch(title);

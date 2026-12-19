@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Add the PC graphics page strings of the RU UI to every language file.
+"""Add the PC graphics page strings to every stock language file.
 
-The Russian UI package uses label markup (DisplayModeButton, FrameLimitButton,
-FullscreenLabel, OnLabel, ...) that only Coalesced.RUS defines. Without these
-keys the other languages show the raw <IntUIText.Settings.*> tokens.
+The language-neutral PC UI package uses label markup (DisplayModeButton,
+FrameLimitButton, FullscreenLabel, OnLabel, ...) that only Coalesced.RUS
+defines. Without these keys the other languages show raw
+<IntUIText.Settings.*> tokens.
 """
 
 from __future__ import annotations
@@ -87,6 +88,29 @@ STRINGS = {
             "RestartToApplyTextureSettingsMessage":
                 "Hay que reiniciar el juego para aplicar los nuevos ajustes "
                 "de calidad de texturas.",
+        },
+    },
+    "FRA": {
+        SETTINGS: {
+            "DisplayModeButton": "Mode d'affichage",
+            "DisplayModeRollover": "Plein écran ou fenêtre.",
+            "FrameLimitButton": "Limite FPS",
+            "FrameLimitRollover": "Nombre maximal d'images par seconde.",
+            "TextureFilteringButton": "Filtrage des textures",
+            "TextureFilteringRollover": "Filtrage anisotropique.",
+            "ResolutionHint": "Résolution de l'écran.",
+            "FullscreenLabel": "Plein écran",
+            "WindowedLabel": "Fenêtre",
+            "OnLabel": "Activé",
+            "OffLabel": "Désactivé",
+            "UnlimitedLabel": "Illimité",
+            "DefaultLabel": "Par défaut",
+        },
+        PROMPTS: {
+            "RestartToApplyTextureSettingsTitle": "Redémarrage requis",
+            "RestartToApplyTextureSettingsMessage":
+                "Le jeu doit être redémarré pour appliquer les "
+                "nouveaux réglages de qualité des textures.",
         },
     },
     "ITA": {

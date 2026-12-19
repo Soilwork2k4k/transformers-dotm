@@ -14,14 +14,14 @@
   - Windows 10/11 SDK;
   - «C++ Clang tools for Windows» (LLVM).
 - CMake 3.25+ и Ninja (обычно ставятся вместе с VS или CMake).
-- ReXGlue SDK **0.12.0** (win-amd64).
+- ReXGlue SDK **0.15.0** (win-amd64).
 - Python 3.11+ для скриптов из `tools/`.
 - 7-Zip — только если собираете установщик.
 
 Проверка окружения:
 
 ```bat
-set REXSDK_DIR=<путь>\rexglue-sdk-0.12.0\win-amd64
+set REXSDK_DIR=<путь>\rexglue-sdk-0.15.0\win-amd64
 check_env.cmd
 ```
 
@@ -92,7 +92,7 @@ py -3 tools\configure_manifest.py --game-root "<папка игры>" --xex buil
 Из обычного cmd (скрипт сам попробует найти MSVC через vswhere):
 
 ```bat
-set REXSDK_DIR=<путь>\rexglue-sdk-0.12.0\win-amd64
+set REXSDK_DIR=<путь>\rexglue-sdk-0.15.0\win-amd64
 build.cmd
 ```
 
@@ -122,7 +122,7 @@ codegen, до компиляции, сборка применяет патч б�
 | Ошибка | Что проверить |
 |---|---|
 | `clang` not found | установить LLVM/Clang в VS или добавить `...\VC\Tools\Llvm\x64\bin` в `PATH` |
-| `rexglueConfig.cmake` not found | `REXSDK_DIR` должен указывать на `...\rexglue-sdk-0.12.0\win-amd64` |
+| `rexglueConfig.cmake` not found | `REXSDK_DIR` должен указывать на `...\rexglue-sdk-0.15.0\win-amd64` |
 | codegen: unsupported xex / bad magic | взят TU1, зашифрованный файл или повреждённый дамп; нужен расшифрованный TU0 |
 | ошибки про `generated/...` | удалить `out/` и `generated/`, перезапустить CMake |
 | `could not open 'kernel32.lib'` | не задан Windows SDK: укажите `WINSDK`/`WINSDKARCH` или запустите из «x64 Native Tools Command Prompt» |

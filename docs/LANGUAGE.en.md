@@ -5,7 +5,11 @@
 The installer sets Russian by default. The stock Xbox 360 languages also
 remain in the game: English, Deutsch, Français, Español, Italiano. You can
 switch the language without reinstalling — with the `SwitchLanguage.cmd`
-script, which is located in the root of the installed game.
+script, which is located in the root of the installed game. The PC settings
+screen and the 60 FPS cap are port patches (`portplan`) installed in both
+installer modes, and the screen's labels are added to every stock language
+`Coalesced.*`; therefore the graphics menu works the same in all six
+languages.
 
 ## 1. What you need
 
@@ -62,7 +66,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File SwitchLanguage.ps1 -Language
      stock).
 3. Changes `user_language` in `Binaries/transformers_dotm.toml`.
 4. Changes `Language=` in the two engine blocks of `Coalesced.ini`
-   (`TransEngine.ini` and `Xe-TransEngine.ini`).
+   (`TransEngine.ini` and `Xe-TransEngine.ini`). The port settings from
+   `portplan` (60 FPS, shadows, texture cache and pool size) stay in place.
 5. Recalculates `dotm_runtime.ini` — the SHA1 of `Coalesced.ini` and
    `Coalesced.int`, which the port substitutes into memory at startup.
 6. Leaves the backups `transformers_dotm.toml.bak` and
@@ -86,11 +91,15 @@ not be able to restore the required files.
 The localization was made for Russian, so when switching to another
 language some shared elements remain in Russian:
 
-- the settings screen — it was reworked for the PC mouse and is shared by
-  all languages;
 - individual labels in the menu graphics `UI_FrontEnd_m.xxx`;
 - the loading screen font from `TransGame.xxx` (in the in-game subtitles
   and menus the correct font table is already used).
+
+The PC settings screen is language-neutral: its labels (Display Mode, FPS
+Limit, Texture Filtering, etc.) are taken from the selected language
+`Coalesced` file, which receives them during installation. The 60 FPS cap
+and the other `portplan` settings in `Coalesced.ini` are language-neutral
+and are not changed by switching.
 
 The interface text and subtitles in this case come from the selected
 language: `Coalesced.<language>` and the `*_LOC_<language>.xxx` packages.
@@ -128,8 +137,9 @@ in the installation).
    py -3 tools\ru\coalx.py encrypt Coalesced.ini.txt Coalesced.ini
    ```
 
-5. For a non-Russian language, replace `UI_TransEngineFonts_p.xxx` with the
-   file from `TransGame\CookedXenon\_lang_stock\`; for English, also all
+5. For a non-Russian language, replace `UI_TransEngineFonts_p.xxx` and
+   `Startup_int.xxx` with the files from
+   `TransGame\CookedXenon\_lang_stock\`; for English, also all
    `*_LOC_int.xxx` from the same folder. To return to Russian, take the
    files from `_lang_rus`.
 6. Recalculate the digests:

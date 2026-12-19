@@ -8,21 +8,23 @@ image, base TU0), extracts the files, installs the prebuilt port and either
 applies the Russian localization or keeps the original language files.
 
 The archive contains no ISO, `default.xex`, `*.xxx`, `Coalesced.*` or other
-game files: only the prebuilt port, setup tools, the localization plan
-(`ruplan`) and a portable Python runtime. All game-derived files are created
-locally on your machine.
+game files: only the prebuilt port, setup tools, the port plan (`portplan`),
+the localization plan (`ruplan`) and a portable Python runtime. All
+game-derived files are created locally on your machine.
 
 ## What you choose at launch
 
 1. **Installer language** — Russian or English. This changes only the setup
    window, not the game version.
 2. **Game version**:
-   - **Russian version** — Russian text, fonts, subtitles and the PC settings
-     screen. English and other stock languages can be restored with
-     `SwitchLanguage.cmd`.
+   - **Russian version** — Russian text, fonts and subtitles, plus the PC
+     settings screen and 60 FPS cap. English and other stock languages can
+     be selected with `SwitchLanguage.cmd`.
    - **English version** — original game language files (English, Deutsch,
      Français, Español, Italiano). There is no Russian text; reinstall in
-     Russian mode to get it.
+     Russian mode to get it. The PC settings screen and 60 FPS cap work in
+     all of these languages as well: `portplan` and the settings labels are
+     installed in both modes.
 
 ## Requirements
 

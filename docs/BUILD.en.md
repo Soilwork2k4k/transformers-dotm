@@ -14,14 +14,14 @@ generated code are not part of the repository.
   - Windows 10/11 SDK;
   - "C++ Clang tools for Windows" (LLVM).
 - CMake 3.25+ and Ninja (usually installed together with VS or CMake).
-- ReXGlue SDK **0.12.0** (win-amd64).
+- ReXGlue SDK **0.15.0** (win-amd64).
 - Python 3.11+ for the scripts in `tools/`.
 - 7-Zip — only if you build the installer.
 
 Checking the environment:
 
 ```bat
-set REXSDK_DIR=<path>\rexglue-sdk-0.12.0\win-amd64
+set REXSDK_DIR=<path>\rexglue-sdk-0.15.0\win-amd64
 check_env.cmd
 ```
 
@@ -93,7 +93,7 @@ uses the variant with the swap patch.
 From a regular cmd (the script will try to locate MSVC via vswhere itself):
 
 ```bat
-set REXSDK_DIR=<path>\rexglue-sdk-0.12.0\win-amd64
+set REXSDK_DIR=<path>\rexglue-sdk-0.15.0\win-amd64
 build.cmd
 ```
 
@@ -123,7 +123,7 @@ idempotent and re-applied automatically if the generated sources change.
 | Error | What to check |
 |---|---|
 | `clang` not found | install LLVM/Clang in VS or add `...\VC\Tools\Llvm\x64\bin` to `PATH` |
-| `rexglueConfig.cmake` not found | `REXSDK_DIR` must point to `...\rexglue-sdk-0.12.0\win-amd64` |
+| `rexglueConfig.cmake` not found | `REXSDK_DIR` must point to `...\rexglue-sdk-0.15.0\win-amd64` |
 | codegen: unsupported xex / bad magic | TU1 was used, or an encrypted file or a corrupted dump; a decrypted TU0 is required |
 | errors about `generated/...` | delete `out/` and `generated/`, rerun CMake |
 | `could not open 'kernel32.lib'` | Windows SDK is not set: specify `WINSDK`/`WINSDKARCH` or run from the "x64 Native Tools Command Prompt" |

@@ -3,7 +3,7 @@
 # Transformers: Dark of the Moon — PC-порт на ReXGlue
 
 Неофициальный PC-порт **Transformers: Dark of the Moon** (Xbox 360) на
-[ReXGlue](https://github.com/rexglue/rexglue) 0.12.0 с полностью русским
+[ReXGlue](https://github.com/rexglue/rexglue) 0.15.0 с полностью русским
 интерфейсом, субтитрами и шрифтами. Официального русского издания игры не
 существует: текст, шрифты и UI-пакеты подготовлены вручную.
 
@@ -22,21 +22,23 @@
 
 ## Возможности
 
-- ReXGlue 0.12.0, Windows x64, D3D12.
+- ReXGlue 0.15.0, Windows x64, D3D12.
 - Рендер 1920×1080 нативно: база движка 960×540, `resolution_scale` ×2
   даёт 1920×1080, FXAA, ограничение 60 fps, текстуры High, анизотропия 16×
   и увеличенный кэш текстур.
 - Клавиатура и мышь; все бинды меняются в `Binaries/transformers_dotm.toml`.
 - Экран графики в меню игры (**Settings → Graphics**, в русском интерфейсе —
   «Настройки» → «Графика»): качество текстур Low/Medium/High, разрешение,
-  полный экран/окно, VSync, лимит FPS, анизотропная фильтрация.
-  Выбор сохраняется в
+  полный экран/окно, VSync, лимит FPS, анизотропная фильтрация. Экран
+  настроек и ограничение 60 FPS работают на всех языках: English, Deutsch,
+  Français, Español, Italiano и русском. Выбор сохраняется в
   `Binaries/transformers_dotm.toml`, качество текстур — в
   `Binaries/texture_quality.cfg` (применяется после перезапуска).
 - Панель настроек порта по **F3** (ReXGlue): все ключи TOML, включая MSAA,
   FXAA и масштаб отрисовки; изменения применяются сразу, на диск — кнопкой
   **Save to config**.
-- PC-ветка меню (`mc_menuMainPC`) и русское меню настроек.
+- PC-ветка меню (`mc_menuMainPC`) и общее для всех языков PC-меню настроек
+  с подписями на шести языках.
 - Русский язык целиком: меню, HUD, испытания, достижения, описания оружия и
   персонажей, субтитры 93 переведённых пакетов (проверены все 101),
   кириллические шрифты.
@@ -98,10 +100,14 @@
 
 - читает ISO и извлекает файлы игры;
 - **не заменяет** `default.xex`: он остаётся таким, каким был в ISO;
-- в русском режиме накладывает файлы локализации по плану `ruplan`
-  (`Coalesced.ini`, `Coalesced.RUS`, `Startup_RUS.xxx`, шрифты,
-  93 изменённых пакета субтитров); в режиме оригинала оставляет стоковые
-  языковые файлы;
+- в обоих режимах применяет патчи порта из `portplan`: 60 FPS и PC-настройки
+  графики в `Coalesced.ini`, PC-ветку меню и подписи клавиш HUD;
+- в русском режиме дополнительно накладывает локализацию из `ruplan`
+  (`Coalesced.RUS`, `Startup_RUS.xxx`, шрифты, 93 изменённых пакета
+  субтитров); в режиме оригинала оставляет стоковые файлы English, Deutsch,
+  Français, Español и Italiano;
+- добавляет подписи PC-экрана настроек в каждый стоковый `Coalesced.*`,
+  поэтому экран графики работает на всех языках, а не только в русском;
 - ставит порт в `Binaries` и подставляет реальный путь в TOML;
 - записывает SHA1 `Coalesced.ini`/`.int` в `dotm_runtime.ini` — порт
   применяет их в памяти при старте;
@@ -177,8 +183,9 @@ Italiano. Переключиться можно без переустановк�
 
 Скрипт меняет `user_language` и `Language=` в двух блоках
 `Coalesced.ini`, возвращает нужные шрифты/субтитры из резервных копий
-установщика и пересчитывает `dotm_runtime.ini`. Подробности, коды языков и
-ограничения: [docs/LANGUAGE.md](docs/LANGUAGE.md).
+установщика и пересчитывает `dotm_runtime.ini`. PC-экран настроек и лимит
+60 FPS — патчи порта, они продолжают работать на любом выбранном языке.
+Подробности, коды языков и ограничения: [docs/LANGUAGE.md](docs/LANGUAGE.md).
 
 ## Если что-то не работает
 
@@ -208,7 +215,7 @@ swap/present (он влияет на перекомпилированный ко
 ```bat
 py -3 tools\patch_xex.py --input decrypted.xex --output build.xex
 py -3 tools\configure_manifest.py --game-root "<папка игры>" --xex build.xex
-set REXSDK_DIR=<путь>\rexglue-sdk-0.12.0\win-amd64
+set REXSDK_DIR=<путь>\rexglue-sdk-0.15.0\win-amd64
 build.cmd
 ```
 
@@ -221,8 +228,8 @@ build.cmd
 py -3 tools\make_installer.py --port-dir "out\build\win-amd64\Release"
 ```
 
-`make_installer.py` собирает лаунчер, готовит payload с портом, `ruplan`,
-Python и лицензиями, затем создаёт `dist_installer\DOTM_Installer.exe`,
+`make_installer.py` собирает лаунчер, готовит payload с портом, `portplan`,
+`ruplan`, Python и лицензиями, затем создаёт `dist_installer\DOTM_Installer.exe`,
 рядом `DOTM_Installer.zip` и `SHA256SUMS.txt` для публикации в Releases.
 
 ## Структура репозитория
@@ -233,7 +240,7 @@ tools/
   builder/               сборщик установки, delta-пак, проверка
   patch_xex.py           патч decrypted xex для codegen (не для игроков)
   make_payload.py        подготовка payload установщика (delta-пак)
-  make_installer.py      сборка DOTM_Installer.exe + zip по плану ruplan
+  make_installer.py      сборка DOTM_Installer.exe + zip по планам portplan + ruplan
   make_builder.py        сборка builder-издания из исходников
   check_ru.py            проверка установки и выбранного языка
   switch_language.ps1    смена языка в установленной игре

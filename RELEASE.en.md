@@ -11,7 +11,7 @@ automatically: every command is run manually and deliberately.
 |---|---|
 | git repository | `src/`, `tools/` (except `tools/builder/pack`), `docs/`, `examples/`, `assets/` (without icons), `CMakeLists.txt`, `CMakePresets.json`, `build.cmd`, `check_env.cmd`, `LICENSE`, `README.md`, `README.ru.md`, `README_INSTALLER*.md`, `RELEASE.md`, `tools/installer/DotmSetup.cs`, `build_launcher.py`, `make_setup.py`, `sfx_prefix.bin`, `tools/make_installer.py`, `tools/builder/make_ruplan.py` |
 | | `tools/switch_language.ps1` and `docs/LANGUAGE.md` — language switching |
-| GitHub Release (asset) | `DOTM_Installer.zip` — contains `DOTM_Installer.exe`, which in turn contains a `payload` with the port, the `ruplan` localization plan, Python and scripts |
+| GitHub Release (asset) | `DOTM_Installer.zip` — contains `DOTM_Installer.exe`, which in turn contains a `payload` with the port, the `portplan` and `ruplan` plans, Python and scripts |
 | Nowhere | ISO, `default.xex`, `*.xxx`, `Coalesced.*`, `payload/`, `payload_builder/`, `ruplan/`, `tools/builder/pack/`, `dist/`, `dist_installer/`, `dist_builder/`, compiled exe/DLLs |
 
 The git repository contains **no game data**. `DotmSetup.exe` in
@@ -51,7 +51,7 @@ git check-ignore -v payload payload_builder dist dist_installer dist_builder out
 
    The ZIP must contain a single `DOTM_Installer.exe`. It must not contain
    `payload/xex/default.xex`, full `*.xxx` or `Coalesced.*`. Only the port,
-   `ruplan`, Python, licenses and scripts. Compare the sizes and SHA256 with
+   `portplan` and `ruplan`, Python, licenses and scripts. Compare the sizes and SHA256 with
    `dist_installer\SHA256SUMS.txt`.
 
 4. Install the game from the built setup into a clean folder and run:
@@ -75,7 +75,7 @@ GitHub repository:
 ```bat
 git add .
 git status
-git commit -m "Transformers: Dark of the Moon PC port (ReXGlue 0.12.0)"
+git commit -m "Transformers: Dark of the Moon PC port (ReXGlue 0.15.0)"
 git branch -M main
 git remote add origin https://github.com/<user>/<repo>.git
 git push -u origin main
@@ -104,7 +104,7 @@ build them manually. Flatpak is not needed: the port only works on Windows.
 Release description template:
 
 ```markdown
-An unofficial PC port of Transformers: Dark of the Moon (Xbox 360) on ReXGlue 0.12.0.
+An unofficial PC port of Transformers: Dark of the Moon (Xbox 360) on ReXGlue 0.15.0.
 Fully Russian interface, subtitles and fonts.
 
 ## Requirements
@@ -114,12 +114,13 @@ about 10 GB of free space. Python, 7-Zip and Visual C++ are not required.
 ## Installation
 1. Download DOTM_Installer.zip and unpack it.
 2. Verify the SHA256 of the archive:
-   `815d5bb7dd9d620bdd5c39f44d816683e63c3d95fd23c2c66228f72af1611bd3`.
+   `185481df72b90b1fd4e76568b9ca4bec2102175c9c3d2e6ed25d66f5662ff33d`.
    SHA256 of the installer inside:
-   `7a9cba60f8146b756b00f19838d23c908606438b2c95a5b3cc6863158b072083`.
+   `75220534a073fe461079d730626460ba037ca6c0d2bd5fa6b163523521cfe62e`.
 3. Run DOTM_Installer.exe, choose the window language, specify your Xbox 360
    ISO and an empty installation folder, then choose the Russian localization
-   or the original files.
+   or the original files. The PC settings screen and 60 FPS work in both modes
+   and in all languages.
 4. Launch the desktop shortcut.
 
 You need your own legal copy of the game. The ISO is not included in the release.

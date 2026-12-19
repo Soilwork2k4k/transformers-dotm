@@ -13,8 +13,8 @@ using System.Windows.Forms;
 
 [assembly: System.Reflection.AssemblyTitle("Transformers: Dark of the Moon Setup")]
 [assembly: System.Reflection.AssemblyProduct("Transformers: Dark of the Moon")]
-[assembly: System.Reflection.AssemblyVersion("1.4.5.0")]
-[assembly: System.Reflection.AssemblyFileVersion("1.4.5.0")]
+[assembly: System.Reflection.AssemblyVersion("1.4.6.0")]
+[assembly: System.Reflection.AssemblyFileVersion("1.4.6.0")]
 
 namespace DotmSetup
 {
@@ -1307,12 +1307,13 @@ namespace DotmSetup
             ModeLabel = "ВЕРСИЯ ИГРЫ",
             ModeRuTitle = "РУССКАЯ ВЕРСИЯ",
             ModeRuSub = "ЛОКАЛИЗАЦИЯ",
-            ModeRuHint = "Русский текст, шрифты, субтитры и PC-экран настроек. "
-                + "Английский можно вернуть через SwitchLanguage.cmd.",
+            ModeRuHint = "Русский текст, шрифты и субтитры. PC-экран настроек и 60 FPS "
+                + "работают в обеих версиях. Английский можно вернуть через SwitchLanguage.cmd.",
             ModeOrigTitle = "АНГЛИЙСКАЯ ВЕРСИЯ",
             ModeOrigSub = "ОРИГИНАЛЬНЫЕ ФАЙЛЫ",
             ModeOrigHint = "Стоковые языки игры: English, Deutsch, Français, "
-                + "Español, Italiano. Русского текста не будет.",
+                + "Español, Italiano. PC-экран настроек и 60 FPS включены. "
+                + "Русского текста не будет.",
             Install = "УСТАНОВИТЬ",
             Installing = "УСТАНОВКА... ЭТО МОЖЕТ ЗАНЯТЬ НЕСКОЛЬКО МИНУТ.",
             StatusIdle = "Выберите ISO, папку и версию игры.",
@@ -1339,14 +1340,14 @@ namespace DotmSetup
             Package = new[]
             {
                 "Готовый PC-порт и runtime-библиотеки",
-                "Инструменты установки и ruplan",
+                "Инструменты установки, portplan и ruplan",
                 "Без ISO, default.xex и игровых файлов",
             },
             LegalTitle = "ПРАВОВАЯ ГРАНИЦА",
             Legal = "ISO и распакованные файлы остаются вашими локальными "
                 + "производными файлами. Не распространяйте их и не выкладывайте "
                 + "установленную игру.",
-            Footer = "НЕОФИЦИАЛЬНЫЙ ФАНАТСКИЙ ПОРТ  //  v1.4.5",
+            Footer = "НЕОФИЦИАЛЬНЫЙ ФАНАТСКИЙ ПОРТ  //  v1.4.6",
             Log = "ЖУРНАЛ",
             LogTitle = "Журнал установки",
             LogOpen = "ОТКРЫТЬ ФАЙЛ ЖУРНАЛА",
@@ -1364,7 +1365,7 @@ namespace DotmSetup
             LanguageEnSub = "INTERFACE LANGUAGE",
             HintSelect = "ВЫБЕРИТЕ ПУНКТ",
             Briefing = "СВОДКА",
-            Version = "v1.4.5",
+            Version = "v1.4.6",
         };
 
         public static readonly Texts En = new Texts
@@ -1380,12 +1381,13 @@ namespace DotmSetup
             ModeLabel = "GAME VERSION",
             ModeRuTitle = "RUSSIAN VERSION",
             ModeRuSub = "LOCALIZATION",
-            ModeRuHint = "Russian text, fonts, subtitles and the PC settings screen. "
-                + "You can switch back with SwitchLanguage.cmd.",
+            ModeRuHint = "Russian text, fonts and subtitles. The PC settings screen "
+                + "and 60 FPS work in both versions. You can switch back with SwitchLanguage.cmd.",
             ModeOrigTitle = "ENGLISH VERSION",
             ModeOrigSub = "ORIGINAL FILES",
             ModeOrigHint = "Stock game languages: English, Deutsch, Français, "
-                + "Español, Italiano. No Russian text.",
+                + "Español, Italiano. PC settings screen and 60 FPS included. "
+                + "No Russian text.",
             Install = "INSTALL",
             Installing = "INSTALLING... THIS MAY TAKE SEVERAL MINUTES.",
             StatusIdle = "Choose the ISO, folder and game version.",
@@ -1412,13 +1414,13 @@ namespace DotmSetup
             Package = new[]
             {
                 "Prebuilt PC port and runtime libraries",
-                "Setup tools and ruplan",
+                "Setup tools, portplan and ruplan",
                 "No ISO, default.xex or game files",
             },
             LegalTitle = "LEGAL BOUNDARY",
             Legal = "The ISO and extracted files remain your local derivative "
                 + "files. Do not redistribute them or the installed game.",
-            Footer = "UNOFFICIAL FAN PORT  //  v1.4.5",
+            Footer = "UNOFFICIAL FAN PORT  //  v1.4.6",
             Log = "LOG",
             LogTitle = "Installation log",
             LogOpen = "OPEN LOG FILE",
@@ -1436,7 +1438,7 @@ namespace DotmSetup
             LanguageEnSub = "INSTALLER INTERFACE LANGUAGE",
             HintSelect = "SELECT AN OPTION",
             Briefing = "BRIEFING",
-            Version = "v1.4.5",
+            Version = "v1.4.6",
         };
     }
 
@@ -1518,7 +1520,7 @@ namespace DotmSetup
             Draw.Text(e.Graphics, "Transformers: Dark of the Moon  //  2011",
                 Theme.Mono, Theme.Dim, new Rectangle(0, 556, Width, 18),
                 TextFormatFlags.HorizontalCenter | TextFormatFlags.NoPrefix);
-            Draw.Text(e.Graphics, "v1.4.5", Theme.Mono, Theme.Dim,
+            Draw.Text(e.Graphics, "v1.4.6", Theme.Mono, Theme.Dim,
                 new Rectangle(40, 556, 120, 18),
                 TextFormatFlags.NoPrefix | TextFormatFlags.NoPadding);
         }
@@ -2227,8 +2229,11 @@ namespace DotmSetup
                 bool hasBuilder = File.Exists(Path.Combine(full, "tools", "builder",
                     "build_game.py"));
                 bool hasPython = File.Exists(Path.Combine(full, "python", "python.exe"));
-                bool hasData = File.Exists(Path.Combine(full, "ruplan",
-                    "manifest.json"))
+                bool hasRuplan = File.Exists(Path.Combine(full, "ruplan",
+                    "manifest.json"));
+                bool hasPortplan = File.Exists(Path.Combine(full, "portplan",
+                    "manifest.json"));
+                bool hasData = (hasRuplan && hasPortplan)
                     || File.Exists(Path.Combine(full, "pack", "manifest.json"));
                 if (hasPort && hasBuilder && hasPython && hasData)
                 {
@@ -2279,6 +2284,7 @@ namespace DotmSetup
             string builder = Path.Combine(payload, "tools", "builder",
                 "build_game.py");
             string ruplan = Path.Combine(payload, "ruplan");
+            string portplan = Path.Combine(payload, "portplan");
             string pack = Path.Combine(payload, "pack");
             string port = Path.Combine(payload, "port");
             string language = mode == "original" ? "1" : "12";
@@ -2292,6 +2298,11 @@ namespace DotmSetup
             args.Add(Quote(destinationFull));
             args.Add("--mode");
             args.Add(mode);
+            if (File.Exists(Path.Combine(portplan, "manifest.json")))
+            {
+                args.Add("--portplan");
+                args.Add(Quote(portplan));
+            }
             if (File.Exists(Path.Combine(ruplan, "manifest.json")))
             {
                 args.Add("--ruplan");

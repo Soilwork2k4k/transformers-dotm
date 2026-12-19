@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Apply a Russian localization plan to a stock DOTM installation.
+"""Apply a port or localization plan to a DOTM installation.
 
-The plan carries the author's translations, font data and UI edits, but no
-stock game bytes: every operation is validated against the user's own files.
-UI packages are edited in the decompressed logical image; only the chunks
-that actually change are recompressed.
+The plan carries only edit operations and hashes, never stock game bytes:
+every operation is validated against the user's own files. UI packages are
+edited in the decompressed logical image; only the chunks that actually
+change are recompressed. A port plan is applied first in both installer
+modes; the Russian localization plan layers on top of it in ru mode.
 """
 
 from __future__ import annotations
@@ -50,11 +51,11 @@ def sha256_bytes(data: bytes) -> str:
 def load_plan(plan_dir: str) -> dict:
     path = os.path.join(os.path.abspath(plan_dir), "manifest.json")
     if not os.path.isfile(path):
-        raise PlanError("ruplan manifest not found: %s" % path)
+        raise PlanError("plan manifest not found: %s" % path)
     with open(path, encoding="utf-8") as handle:
         plan = json.load(handle)
     if plan.get("format") != PLAN_FORMAT:
-        raise PlanError("unsupported ruplan format")
+        raise PlanError("unsupported plan format")
     return plan
 
 
@@ -186,7 +187,7 @@ def _apply_package(game_root: str, entry: dict, ops_blob: bytes, log) -> None:
     ops = _decode_ui_ops(ops_blob)
     edited = apply_ui_ops(image, ops)
     if sha256_bytes(edited) != entry["target_sha256"]:
-        raise PlanError("localization edit mismatch: %s" % target)
+        raise PlanError("plan edit mismatch: %s" % target)
     chunks = _changed_chunks(package, ops)
     _rebuild_chunks(path, edited, chunks, target, log,
                     partial=bool(entry.get("partial_blocks")))
@@ -200,7 +201,7 @@ def _apply_raw(game_root: str, entry: dict, ops_blob: bytes, log) -> None:
     _check_hash(path, entry["stock_sha256"], target)
     data = apply_ui_ops(open(path, "rb").read(), _decode_ui_ops(ops_blob))
     if sha256_bytes(data) != entry["target_sha256"]:
-        raise PlanError("localization edit mismatch: %s" % target)
+        raise PlanError("plan edit mismatch: %s" % target)
     _write_atomic(path, data)
     log("  %s: patched" % target)
 
@@ -219,7 +220,7 @@ def _apply_coalesced(game_root: str, entry: dict, plan_dir: str, log) -> None:
     edited = apply_line_ops(text, ops)
     data = encrypt_bytes(edited)
     if sha256_bytes(data) != entry["target_sha256"]:
-        raise PlanError("localization edit mismatch: %s" % target)
+        raise PlanError("plan edit mismatch: %s" % target)
     _write_atomic(path, data)
     log("  %s: %d line op(s)" % (target, len(ops)))
 
@@ -277,10 +278,12 @@ def _derive_startup_rus(game_root: str, spec: dict, log) -> None:
                     target_rel, log)
 
 
-def apply_ruplan(game_root: str, plan_dir: str, log) -> None:
+def apply_plan(game_root: str, plan_dir: str, log, label: str | None = None) -> None:
     plan_dir = os.path.abspath(plan_dir)
     plan = load_plan(plan_dir)
-    log("ruplan: %d file(s)" % len(plan.get("files", [])))
+    if label is None:
+        label = "portplan" if plan.get("kind") == "port" else "ruplan"
+    log("%s: %d file(s)" % (label, len(plan.get("files", []))))
     for entry in plan.get("files", []):
         mode = entry.get("mode")
         if mode == "derived":
@@ -301,3 +304,7 @@ def apply_ruplan(game_root: str, plan_dir: str, log) -> None:
     startup = plan.get("startup_rus")
     if startup:
         _derive_startup_rus(game_root, startup, log)
+
+
+def apply_ruplan(game_root: str, plan_dir: str, log) -> None:
+    apply_plan(game_root, plan_dir, log)

@@ -2,9 +2,10 @@
 """Generate a working DOTM installation from a stock ISO.
 
 This is the local builder used by the no-game-files setup. It extracts the
-user's ISO, optionally applies the Russian delta pack, copies or builds the
-ReXGlue port, writes the Coalesced digests the port applies at launch, and
-creates the shortcut. The original encrypted default.xex is left untouched.
+user's ISO, applies the port plan in both modes, layers the Russian
+localization plan on top in ru mode, copies or builds the ReXGlue port,
+writes the Coalesced digests the port applies at launch, and creates the
+shortcut. The original encrypted default.xex is left untouched.
 """
 
 from __future__ import annotations
@@ -28,7 +29,7 @@ from delta import apply_delta  # noqa: E402
 from port_files import (  # noqa: E402
     PORT_EXE, TOML_NAME, copy_port, copy_runtime, find_runtime_dir, prepare_toml,
 )
-from ruplan import PlanError, apply_ruplan, load_plan, plan_targets  # noqa: E402
+from ruplan import PlanError, apply_plan, load_plan, plan_targets  # noqa: E402
 from toolchain import check as check_tools  # noqa: E402
 from ui_strings import ensure_ui_strings  # noqa: E402
 from xdvdfs import Xdvdfs  # noqa: E402
@@ -188,57 +189,6 @@ def apply_pack(out: str, pack: str, log: Log) -> None:
             if os.path.exists(temp_path):
                 os.remove(temp_path)
         log("  %s" % target_rel)
-
-
-def patch_ui_logo(out: str, log: Log) -> None:
-    """Apply the one-byte NA -> ZZ logo fallback to the stock UI package.
-
-    The PC branch picks the region logo by name; the stock Xbox package has
-    no NA variant under WIN, so the main menu loses the Transformers logo.
-    Replacing the region token with ZZ selects the INT logo. Only the chunk
-    containing the token is recompressed and the result is round-trip
-    verified before it replaces the installed file.
-    """
-    ui_path = os.path.join(out, "TransGame", "CookedXenon", "UI_FrontEnd_m.xxx")
-    if not os.path.isfile(ui_path):
-        log("warning: UI_FrontEnd_m.xxx not found; logo fix skipped")
-        return
-    ru_tools = os.path.join(PROJECT, "tools", "ru")
-    if ru_tools not in sys.path:
-        sys.path.insert(0, ru_tools)
-    try:
-        from pkg import Pkg
-    except ImportError as exc:
-        log("warning: UI package tools unavailable (%s); logo fix skipped" % exc)
-        return
-
-    package = Pkg(ui_path)
-    image = bytearray(package.decompress())
-    marker = b"NA\x00FRA\x00CAN\x00"
-    offset = image.find(marker)
-    if offset < 0:
-        if b"ZZ\x00FRA\x00CAN\x00" in image:
-            log("UI logo: already patched")
-        else:
-            log("warning: UI logo marker not found; logo fix skipped")
-        return
-    if image.find(marker, offset + 1) >= 0:
-        log("warning: UI logo marker is ambiguous; logo fix skipped")
-        return
-
-    image[offset:offset + 3] = b"ZZ\x00"
-    data = package.rebuild(bytes(image), offset, offset + 3)
-    temp_path = ui_path + ".dotmnew"
-    try:
-        with open(temp_path, "wb") as handle:
-            handle.write(data)
-        if Pkg(temp_path).decompress() != bytes(image):
-            raise BuildError("UI logo patch failed round-trip verification")
-        os.replace(temp_path, ui_path)
-    finally:
-        if os.path.exists(temp_path):
-            os.remove(temp_path)
-    log("UI logo: patched (stock menu, NA -> ZZ)")
 
 
 def is_language_sensitive(target_rel: str) -> bool:
@@ -477,11 +427,15 @@ def command_check(args) -> int:
     for error in errors:
         print("error:", error)
     try:
+        if args.portplan:
+            plan = load_plan(args.portplan)
+            print("portplan        %s (%d files)" % (args.portplan,
+                                                    len(plan.get("files", []))))
         if args.ruplan:
             plan = load_plan(args.ruplan)
             print("ruplan          %s (%d files)" % (args.ruplan,
                                                     len(plan.get("files", []))))
-        else:
+        if not args.portplan and not args.ruplan:
             if not args.pack:
                 args.pack = os.path.join(HERE, "pack")
             manifest = load_pack(args.pack)
@@ -539,16 +493,20 @@ def command_install(args) -> int:
         if not os.path.isfile(os.path.join(os.path.abspath(port_dir), PORT_EXE)):
             raise BuildError("%s not found in --port-dir" % PORT_EXE)
 
+        portplan = os.path.abspath(args.portplan) if args.portplan else None
         if mode == "ru":
             if args.ruplan and args.pack:
                 raise BuildError("use either --ruplan or --pack")
             if not args.ruplan and not args.pack:
                 raise BuildError("--ruplan or --pack is required in ru mode")
             if args.ruplan:
+                if not portplan:
+                    raise BuildError("--portplan is required with --ruplan")
                 plan = load_plan(args.ruplan)
                 targets = plan_targets(plan)
                 snapshot_language_files(game_root, targets, LANG_STOCK_DIR, log)
-                apply_ruplan(game_root, os.path.abspath(args.ruplan), log)
+                apply_plan(game_root, portplan, log, "portplan")
+                apply_plan(game_root, os.path.abspath(args.ruplan), log, "ruplan")
                 snapshot_language_files(game_root, targets, LANG_RUS_DIR, log)
             else:
                 pack = os.path.abspath(args.pack)
@@ -558,9 +516,11 @@ def command_install(args) -> int:
                 apply_pack(game_root, pack, log)
                 snapshot_language_files(game_root, targets, LANG_RUS_DIR, log)
             snapshot_startup_rus(game_root, log)
-            ensure_ui_strings(game_root, log)
         else:
-            patch_ui_logo(game_root, log)
+            if not portplan:
+                raise BuildError("--portplan is required in original mode")
+            apply_plan(game_root, portplan, log, "portplan")
+        ensure_ui_strings(game_root, log)
         write_runtime_hashes(game_root, log)
         copy_port_tree(game_root, os.path.abspath(port_dir), args, log)
         install_language_switcher(game_root, log)
@@ -586,6 +546,7 @@ def main(argv: list[str] | None = None) -> int:
 
     check = sub.add_parser("check", help="check tools and pack")
     check.add_argument("--pack", default=None)
+    check.add_argument("--portplan", default=None)
     check.add_argument("--ruplan", default=None)
     check.add_argument("--build", action="store_true",
                        help="also require the port build toolchain")
@@ -595,11 +556,14 @@ def main(argv: list[str] | None = None) -> int:
     install.add_argument("--game-root", help="already extracted game folder")
     install.add_argument("--out", help="installation folder")
     install.add_argument("--pack", default=None)
+    install.add_argument("--portplan", default=None,
+                         help="port patches plan directory (both modes)")
     install.add_argument("--ruplan", default=None,
-                         help="Russian localization plan directory")
+                         help="Russian localization plan directory "
+                              "(applied after --portplan in ru mode)")
     install.add_argument("--mode", choices=("ru", "original"), default="ru",
-                         help="ru: apply Russian localization; original: keep "
-                              "stock language files")
+                         help="ru: port plan + Russian localization; "
+                              "original: port plan + stock language files")
     install.add_argument("--port-dir", help="prebuilt port folder")
     install.add_argument("--build-port", action="store_true",
                          help="compile the port with build.cmd")

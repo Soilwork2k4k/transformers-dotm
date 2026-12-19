@@ -74,22 +74,26 @@ The installer does not patch the xex. It computes the SHA1 of the installed
 files and writes them to `<game>/dotm_runtime.ini`:
 
 ```ini
-ini_sha1=87b3db0c6ce68955648529930c019f6311a68e12
-int_sha1=9ba84f862142dc6486151a9d2e22484df463705b
+ini_sha1=<sha1 of the installed Coalesced.ini>
+int_sha1=<sha1 of the installed Coalesced.int>
 ```
+
+Example from an earlier build: `ini_sha1=87b3db0c6ce68955648529930c019f6311a68e12`,
+`int_sha1=9ba84f862142dc6486151a9d2e22484df463705b`.
 
 The port reads this file and injects both digests into guest memory right
 after the header is loaded (`src/xex_runtime_patch.cpp`).
 
-| File | SHA1 | What the port writes |
-|---|---|---|
-| `Coalesced.ini` | `87b3db0c6ce68955648529930c019f6311a68e12` | updated digest |
-| `Coalesced.int` | `9ba84f862142dc6486151a9d2e22484df463705b` | digest after the PC strings are injected |
-| `Coalesced.RUS` | `79b1b9d8712967576ba925c92369cbe1f7bc153b` | not involved in the slots |
+| File | What the port writes |
+|---|---|
+| `Coalesced.ini` | SHA1 of the installed file (depends on the plans and language) |
+| `Coalesced.int` | digest after the PC strings are injected |
+| `Coalesced.RUS` | not involved in the slots |
 
-The values above are for the current delta pack. The installer adds
-graphics-screen labels (`DisplayModeButton` etc.) to `Coalesced.int`, which is
-why the digest differs from the stock file from the ISO.
+The values above are for the current plans (`portplan` + `ruplan`). The
+installer adds graphics-screen labels (`DisplayModeButton` etc.) to every
+stock `Coalesced.*` (`int`, `DEU`, `FRA`, `ESN`, `ITA`), which is why the
+`Coalesced.int` digest differs from the stock file from the ISO.
 
 If the digest does not match the file, after about half a second the game
 calls `XamShowDirtyDiscErrorUI` (Dirty Disc). The procedure:
@@ -154,6 +158,13 @@ following at once:
 
 ## 4. `.xxx` patches
 
+The changes are now split into two plans: `portplan` (language-neutral PC
+changes: `Coalesced.ini` with 60 FPS and graphics settings, the PC menu
+branch and settings screen in `UI_FrontEnd_m.xxx`, HUD key labels in
+`TransGame.xxx`) is applied in both installer modes; `ruplan` (translations,
+fonts, language) is layered on top in Russian mode. Both groups are described
+together below.
+
 `.xxx` files are UE3 Xenon packages: header, chunk table, LZO blocks. The
 edits are made in the decompressed logical image, and then only the affected
 chunks are rebuilt. Tools: `tools/ru/pkg.py`, `tools/ru/lzo1x.py`,
@@ -211,44 +222,27 @@ Result: MD5 `179ea2915d105b812f7cefd0e9af0fc3`.
 
 ### 4.4. `TransGame.xxx`
 
-1. `MarkerFont`: remap to 371 entries (the same indices 283–348). The table
-   offset is located by the UFont parser; the package is rebuilt.
-2. CDO `Default__TnPlayerTargeting`:
+The file is split between the plans:
 
-   | Offset | Before | After | Field |
-   |---|---|---|---|
-   | `0x6F29DE` | `00 00 00 01` | `00 00 00 00` | `bEnableStrafeStickiness` |
-   | `0x6F29FA` | `00 00 00 01` | `00 00 00 00` | `bEnablePanStickiness` |
-   | `0x6F2A16` | `40 00 00 00` | `3F 80 00 00` | `JumpExpansionFactor` 2.0→1.0 |
+- `portplan` — 4 edits of HUD key labels (2 bytes each) in the logical image;
+  only the affected chunks are rebuilt (`partial_blocks`);
+- `ruplan` — 316 `MarkerFont` edits (a 371-entry remap, glyph indices
+  283–348) in the ranges `0x3C0000..0x3D0000` and `0x7C0000..0x7D0000`. The
+  aiming CDO edits from earlier builds are not part of the current plans.
 
-   Rebuild range: `0x6F29A6..0x6F2A34`.
-
-3. CDO `TnPanStickyAdjuster` / `TnTargetCirclePositionAdjuster`:
-
-   | Offset | Before | After | Field |
-   |---|---|---|---|
-   | `0x69819F` | 0.9 | 1.0 | `MovingStickyFactor` |
-   | `0x6981BB` | 0.9 | 1.0 | `BothMovingStickyFactor` |
-   | `0x6981D7` | 1.5 | 1.0 | `JumpStickyFactor` |
-   | `0x6EF3CD` | 0.1 | 0.0 | `JumpStrafeStickyFactor` |
-   | `0x6EF449` | 0.99 | 0.0 | `MaxStrafeSticky` |
-   | `0x6EF481` | 1.0 | 0.0 | `BothMovingStrafeStickyFactor` |
-   | `0x6EF4B9` | 0.05 | 0.0 | `ZeroDistanceStrafePitchFactor` |
-   | `0x6EF529` | 1.0 | 0.0 | `FullStrafeArea` |
-
-   Rebuild range: `0x698170..0x6EF540`.
-
-Result: 13 412 280 bytes, MD5 `b817250c88e0c093ef93d8deebc2124b`.
+`ruplan` is applied on top of the `portplan` result and validates its SHA256.
 
 ### 4.5. `UI_FrontEnd_m.xxx`
 
-1. `SettingsMenu.gfx` is replaced with the Russian version at offset
-   `0x44FA27` (a slot of the original length, zero-padded).
+The whole file belongs to `portplan` and is applied in both modes, so the
+settings screen and the PC menu branch work in all languages:
+
+1. `SettingsMenu.gfx` is replaced with the language-neutral PC version at
+   offset `0x44FA27` (slot of the original length, zero-padded). The screen
+   labels come from the selected language `Coalesced.*`.
 2. In the `FrontEnd_GFX.gfx` pool (pool `0x17D74` inside the SWF) the string
    `mc_menuMain360` is replaced with `mc_menuMainPC`.
-3. The `NA` literal at offset `0x4018A5` is replaced with `ZZ`.
-
-Result: 9 821 698 bytes, MD5 `cd2b1304edea2d7aa83c38b7ad53e5b0`.
+3. The `NA` literal at offset `0x4018A5` is replaced with `ZZ` (menu logo).
 
 ### 4.6. 93 `*_LOC_int.xxx` packages
 
@@ -271,6 +265,6 @@ verification.
 ## 5. What is in the git repository and what is in the release
 
 Git does not contain `default.xex`, `Coalesced.*`, `*.xxx`, the ISO, the
-`payload`, the delta pack or the built installer. The sources, tools and
+`payload`, `portplan`, `ruplan` or the built installer. The sources, tools and
 documentation are there. The ready-made game files and the localization are
 only in the Release asset `DOTM_Installer.zip`. See [LEGAL.md](LEGAL.en.md).

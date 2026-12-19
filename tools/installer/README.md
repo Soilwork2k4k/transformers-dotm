@@ -14,9 +14,13 @@
 сборщик:
 
 - извлекает файлы игры из ISO;
+- в обоих режимах применяет `payload/portplan` (PC-настройки графики/60 FPS
+  в `Coalesced.ini`, PC-ветка меню и экран настроек, подписи клавиш HUD);
+- добавляет подписи PC-экрана настроек в каждый стоковый `Coalesced.*`,
+  чтобы экран графики работал на всех шести языках;
 - сохраняет стоковые и русские языковые файлы в `_lang_stock`/`_lang_rus`;
-- в русском режиме применяет `payload/ruplan` к `TransGame` (субтитры,
-  UI-пакеты, шрифты, `Coalesced.ini`/`.int`, `Startup_RUS.xxx`);
+- в русском режиме поверх накладывает `payload/ruplan` (субтитры, шрифты,
+  `Coalesced.RUS`, `Startup_RUS.xxx`, выбор языка);
 - в режиме оригинала оставляет стоковые языковые файлы;
 - копирует `payload/port` в `Binaries`;
 - пишет `dotm_runtime.ini` с SHA1 `Coalesced.ini`/`.int`;
@@ -51,8 +55,8 @@
 Исходник лаунчера — `DotmSetup.cs`; фон окна встроен ресурсом `InstallBg`
 из `assets/installer/background.png`. Игровых данных в нём нет. Готовый
 `DOTM_Installer.zip` (внутри — `DOTM_Installer.exe`) содержит производные
-игровых файлов (порт и план локализации `ruplan`), поэтому это
-Release-ассет, а не содержимое git-репозитория.
+игровых файлов (порт, патчи порта `portplan` и план локализации `ruplan`),
+поэтому это Release-ассет, а не содержимое git-репозитория.
 См. [../../docs/LEGAL.md](../../docs/LEGAL.md).
 
 ## Режимы
@@ -91,8 +95,8 @@ py -3 tools\installer\build_launcher.py
 py -3 tools\make_installer.py --port-dir "out\build\win-amd64\Release"
 ```
 
-Скрипт сам пересобирает лаунчер, готовит payload с портом, `ruplan`, Python
-и лицензиями, затем вызывает `make_setup.py`. Результат:
+Скрипт сам пересобирает лаунчер, готовит payload с портом, `portplan`,
+`ruplan`, Python и лицензиями, затем вызывает `make_setup.py`. Результат:
 `dist_installer\DOTM_Installer.exe`, `DOTM_Installer.zip` и
 `SHA256SUMS.txt`.
 
@@ -107,8 +111,9 @@ py -3 tools\installer\make_setup.py --payload payload --out dist_installer\DOTM_
 1. копирует `DotmSetup.exe` и `payload` во временную папку;
 2. упаковывает их в 7z (`-mx=9 -ms=on`, с BCJ2);
 3. проверяет, что в архиве есть `DotmSetup.exe` в корне,
-   `payload/port/transformers_dotm.exe`, `payload/ruplan/manifest.json` (или
-   `payload/pack/manifest.json` для старого delta-пака),
+   `payload/port/transformers_dotm.exe`, `payload/portplan/manifest.json`,
+   `payload/ruplan/manifest.json` (или `payload/pack/manifest.json` для
+   старого delta-пака),
    `payload/python/python.exe`, `payload/tools/builder/build_game.py`, и что
    в payload нет игровых данных и локальных путей;
 4. приклеивает `sfx_prefix.bin` к архиву;
@@ -131,7 +136,8 @@ RunProgram="DotmSetup.exe"
 ## Требования
 
 - 7-Zip (`7z.exe`) в `PATH` или `--sevenzip "C:\Program Files\7-Zip\7z.exe"`.
-- Собранный порт и `payload_builder/ruplan` (см. `tools/make_installer.py`).
+- Собранный порт, `payload_builder/portplan` и `payload_builder/ruplan`
+  (см. `tools/make_installer.py`).
 - .NET Framework 4.x для компиляции лаунчера.
 
 ## SmartScreen
