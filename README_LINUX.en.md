@@ -1,10 +1,18 @@
 [Русская версия](README_LINUX.md)
 
-# Transformers: Dark of the Moon — Linux Port (beta 0.1)
+# Transformers: Dark of the Moon — Linux Port (beta 0.2)
 
 An unofficial Linux port of **Transformers: Dark of the Moon** (Xbox 360) on
-ReXGlue 0.15.0. This is the first beta release: the same port as on Windows,
+ReXGlue 0.15.0. This is beta release 0.2: the same port as on Windows,
 built for Linux x86_64 and running through Vulkan.
+
+## What's new in beta 0.2
+
+- Fixed a mission-load crash that could be caused by the installer repacking
+  localized packages.
+- Includes the audio-thread race fix and improved stability diagnostics from
+  the kernel hotfixes.
+- Updated installation and verification tools.
 
 The archive contains only the port, installer scripts and compact patch
 plans. It carries no game data: the installer extracts the game from your own
@@ -29,18 +37,18 @@ stock.
 
 ## Installation
 
-1. Download `DOTM_Linux_beta_0.1.tar.gz` from **Releases** and unpack it:
+1. Download `DOTM_Linux_beta_0.2.tar.gz` from **Releases** and unpack it:
 
    ```sh
-   tar -xzf DOTM_Linux_beta_0.1.tar.gz
-   cd DOTM_Linux_beta_0.1
+   tar -xzf DOTM_Linux_beta_0.2.tar.gz
+   cd DOTM_Linux_beta_0.2
    ```
 
 2. Verify the archive checksum (the SHA256 is in `SHA256SUMS.txt` next to the
    archive in Releases):
 
    ```sh
-   sha256sum DOTM_Linux_beta_0.1.tar.gz
+   sha256sum DOTM_Linux_beta_0.2.tar.gz
    ```
 
 3. Run the installer with the path to your ISO and an empty installation
@@ -112,7 +120,7 @@ python3 tools/check_ru.py --game-root "$HOME/Games/Transformers Dark of the Moon
   `Coalesced.ini` manually (see `docs/LANGUAGE.en.md` in the repository).
 - Xbox Live online modes do not work: there is no Xbox Live infrastructure
   on PC.
-- This is **beta 0.1**: problem reports are welcome; please include
+- This is **beta 0.2**: problem reports are welcome; please include
   `/tmp/DOTM_Builder.log`, your distribution version, GPU driver version and
   the port log.
 

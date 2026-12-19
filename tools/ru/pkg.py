@@ -96,6 +96,15 @@ class Pkg:
                                          sum_c=sum_c, sum_u=sum_u,
                                          blocks=blocks, hdr_end=off))
 
+    @staticmethod
+    def _decode_block(raw, u, c):
+        if c == u:
+            try:
+                return lzo_decompress(raw, u)
+            except Exception:
+                return raw
+        return lzo_decompress(raw, u)
+
     def decompress(self):
         image = bytearray(self.data[:self.chunks[0][0]])
         for i, (uoff, usize, coff, csize) in enumerate(self.chunks):
@@ -104,7 +113,7 @@ class Pkg:
             out = bytearray()
             for c, u in blob["blocks"]:
                 raw = self.data[off:off + c]
-                out += raw if c == u else lzo_decompress(raw, u)
+                out += self._decode_block(raw, u, c)
                 off += c
             if len(out) != usize:
                 raise ValueError("chunk %d size mismatch" % i)
@@ -120,7 +129,7 @@ class Pkg:
         out = bytearray()
         for c, u in blob["blocks"]:
             raw = self.data[off:off + c]
-            out += raw if c == u else lzo_decompress(raw, u)
+            out += self._decode_block(raw, u, c)
             off += c
         if len(out) != usize:
             raise ValueError("chunk %d size mismatch" % i)
@@ -149,17 +158,28 @@ class Pkg:
                 orig_off = blob["hdr_end"]
                 for bi, (c, u) in enumerate(blob["blocks"]):
                     raw = bytes(payload[p:p + u])
+                    keep_orig = False
                     if partial and raw == orig_payload[p:p + u]:
+                        keep_orig = True
+                        if c == u:
+                            try:
+                                lzo_decompress(
+                                    self.data[orig_off:orig_off + c], u)
+                            except Exception:
+                                keep_orig = False
+                    if keep_orig:
                         comp = self.data[orig_off:orig_off + c]
                     else:
                         comp = lzo_compress(raw)
-                        if len(comp) >= u:
-                            if partial:
-                                raise RuntimeError(
-                                    "compressed block did not shrink chunk %d block %d"
-                                    % (i, bi))
-                            comp = raw
-                        elif lzo_decompress(comp, u) != raw:
+                        extra = 0
+                        while len(comp) == u and extra < 3:
+                            extra += 1
+                            comp = lzo_compress(raw, hash_bits=14 + extra)
+                        if len(comp) == u:
+                            raise RuntimeError(
+                                "compressed block equals uncompressed size "
+                                "chunk %d block %d" % (i, bi))
+                        if lzo_decompress(comp, u) != raw:
                             raise RuntimeError("block verify failed chunk %d block %d"
                                                % (i, bi))
                     if partial:

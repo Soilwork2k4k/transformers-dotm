@@ -29,8 +29,8 @@ sys.path.insert(0, os.path.join(HERE, "builder"))
 
 from port_files import LINUX_EXE, TOML_NAME, copy_port, prepare_toml  # noqa: E402
 
-DEFAULT_NAME = "DOTM_Linux_beta_0.1"
-VERSION_LABEL = "Linux beta 0.1"
+DEFAULT_NAME = "DOTM_Linux_beta_0.2"
+VERSION_LABEL = "Linux beta 0.2"
 BUILDER_MODULES = ("build_game.py", "port_files.py", "delta.py", "toolchain.py",
                    "ui_strings.py", "ruplan.py")
 TOOL_FILES = ("check_ru.py", "xdvdfs.py")

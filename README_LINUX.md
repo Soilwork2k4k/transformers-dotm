@@ -1,10 +1,18 @@
 [English version](README_LINUX.en.md)
 
-# Transformers: Dark of the Moon — Linux-порт (beta 0.1)
+# Transformers: Dark of the Moon — Linux-порт (beta 0.2)
 
 Неофициальный Linux-порт **Transformers: Dark of the Moon** (Xbox 360) на
-ReXGlue 0.15.0. Это первый бета-выпуск: тот же порт, что и для Windows, но
+ReXGlue 0.15.0. Это бета-выпуск 0.2: тот же порт, что и для Windows, но
 собранный под Linux x86_64 и работающий через Vulkan.
+
+## Что нового в beta 0.2
+
+- Исправлено падение при загрузке миссий, которое могло возникать из-за
+  перепаковки локализованных пакетов установщиком.
+- Включены исправление гонки аудиопотока и улучшенная диагностика
+  стабильности из hotfix-обновлений ядра.
+- Обновлены инструменты установки и проверок.
 
 Архив содержит только порт, установочные скрипты и компактные планы патчей.
 Игровых данных внутри нет: установщик извлекает игру из вашего собственного
@@ -30,19 +38,19 @@ ISO (базовая версия TU0) и применяет патчи уже н
 
 ## Установка
 
-1. Скачайте `DOTM_Linux_beta_0.1.tar.gz` из раздела **Releases** и
+1. Скачайте `DOTM_Linux_beta_0.2.tar.gz` из раздела **Releases** и
    распакуйте:
 
    ```sh
-   tar -xzf DOTM_Linux_beta_0.1.tar.gz
-   cd DOTM_Linux_beta_0.1
+   tar -xzf DOTM_Linux_beta_0.2.tar.gz
+   cd DOTM_Linux_beta_0.2
    ```
 
 2. Проверьте контрольную сумму архива (SHA256 лежит в `SHA256SUMS.txt`
    рядом с архивом в Releases):
 
    ```sh
-   sha256sum DOTM_Linux_beta_0.1.tar.gz
+   sha256sum DOTM_Linux_beta_0.2.tar.gz
    ```
 
 3. Запустите установщик, указав путь к ISO и пустую папку установки:
@@ -111,7 +119,7 @@ python3 tools/check_ru.py --game-root "$HOME/Games/Transformers Dark of the Moon
   папку или вручную поправить `user_language` в TOML и `Language=` в
   `Coalesced.ini` (см. `docs/LANGUAGE.md` в репозитории).
 - Онлайн-режимы Xbox Live не работают: на PC нет инфраструктуры Xbox Live.
-- Версия распространяется как **beta 0.1**: сообщения о проблемах
+- Версия распространяется как **beta 0.2**: сообщения о проблемах
   приветствуются, приложите `/tmp/DOTM_Builder.log`, версию дистрибутива,
   версию драйвера GPU и лог порта.
 
