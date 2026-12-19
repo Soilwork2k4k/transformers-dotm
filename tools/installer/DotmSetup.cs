@@ -13,8 +13,8 @@ using System.Windows.Forms;
 
 [assembly: System.Reflection.AssemblyTitle("Transformers: Dark of the Moon Setup")]
 [assembly: System.Reflection.AssemblyProduct("Transformers: Dark of the Moon")]
-[assembly: System.Reflection.AssemblyVersion("1.4.6.0")]
-[assembly: System.Reflection.AssemblyFileVersion("1.4.6.0")]
+[assembly: System.Reflection.AssemblyVersion("1.1.6.0")]
+[assembly: System.Reflection.AssemblyFileVersion("1.1.6.0")]
 
 namespace DotmSetup
 {
@@ -1347,7 +1347,7 @@ namespace DotmSetup
             Legal = "ISO и распакованные файлы остаются вашими локальными "
                 + "производными файлами. Не распространяйте их и не выкладывайте "
                 + "установленную игру.",
-            Footer = "НЕОФИЦИАЛЬНЫЙ ФАНАТСКИЙ ПОРТ  //  v1.4.6",
+            Footer = "НЕОФИЦИАЛЬНЫЙ ФАНАТСКИЙ ПОРТ  //  v1.1.6",
             Log = "ЖУРНАЛ",
             LogTitle = "Журнал установки",
             LogOpen = "ОТКРЫТЬ ФАЙЛ ЖУРНАЛА",
@@ -1365,7 +1365,7 @@ namespace DotmSetup
             LanguageEnSub = "INTERFACE LANGUAGE",
             HintSelect = "ВЫБЕРИТЕ ПУНКТ",
             Briefing = "СВОДКА",
-            Version = "v1.4.6",
+            Version = "v1.1.6",
         };
 
         public static readonly Texts En = new Texts
@@ -1420,7 +1420,7 @@ namespace DotmSetup
             LegalTitle = "LEGAL BOUNDARY",
             Legal = "The ISO and extracted files remain your local derivative "
                 + "files. Do not redistribute them or the installed game.",
-            Footer = "UNOFFICIAL FAN PORT  //  v1.4.6",
+            Footer = "UNOFFICIAL FAN PORT  //  v1.1.6",
             Log = "LOG",
             LogTitle = "Installation log",
             LogOpen = "OPEN LOG FILE",
@@ -1438,7 +1438,7 @@ namespace DotmSetup
             LanguageEnSub = "INSTALLER INTERFACE LANGUAGE",
             HintSelect = "SELECT AN OPTION",
             Briefing = "BRIEFING",
-            Version = "v1.4.6",
+            Version = "v1.1.6",
         };
     }
 
@@ -1520,7 +1520,7 @@ namespace DotmSetup
             Draw.Text(e.Graphics, "Transformers: Dark of the Moon  //  2011",
                 Theme.Mono, Theme.Dim, new Rectangle(0, 556, Width, 18),
                 TextFormatFlags.HorizontalCenter | TextFormatFlags.NoPrefix);
-            Draw.Text(e.Graphics, "v1.4.6", Theme.Mono, Theme.Dim,
+            Draw.Text(e.Graphics, "v1.1.6", Theme.Mono, Theme.Dim,
                 new Rectangle(40, 556, 120, 18),
                 TextFormatFlags.NoPrefix | TextFormatFlags.NoPadding);
         }
