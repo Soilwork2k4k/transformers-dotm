@@ -2,6 +2,8 @@
 
 # Transformers: Dark of the Moon — PC Port on ReXGlue
 
+<a href="https://recomplauncher.com/game/transformers-dotm"><picture><source media="(prefers-color-scheme: dark)" srcset="https://recomplauncher.com/assets/press/launcher/badge-light.svg"><img alt="Get it on RecompLauncher" src="https://recomplauncher.com/assets/press/launcher/badge-dark.svg" height="48"></picture></a>
+
 An unofficial PC port of **Transformers: Dark of the Moon** (Xbox 360) built on
 [ReXGlue](https://github.com/rexglue/rexglue) 0.15.0 with a fully Russian
 interface, subtitles and fonts. No official Russian edition of the game
@@ -14,6 +16,12 @@ Russian localization or keeps the original language files; it also creates a
 shortcut and writes a log. `default.xex` stays stock: all the necessary
 patches are applied by the port in memory at launch. Details:
 [README_INSTALLER.en.md](README_INSTALLER.en.md).
+
+**RecompLauncher:** the port is available on
+[RecompLauncher](https://recomplauncher.com/game/transformers-dotm). The
+launcher archives ship `recomplauncher.json` next to the port and unpack the
+game from your own base `.iso` during Set Up. Details:
+[README_RECOMPLAUNCHER.en.md](README_RECOMPLAUNCHER.en.md).
 
 **Linux:** a separate prerelease
 [`beta-0.2`](https://github.com/Soilwork2k4k/transformers-dotm/releases/tag/beta-0.2)
