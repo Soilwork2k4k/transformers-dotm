@@ -15,6 +15,11 @@ shortcut and writes a log. `default.xex` stays stock: all the necessary
 patches are applied by the port in memory at launch. Details:
 [README_INSTALLER.en.md](README_INSTALLER.en.md).
 
+**Linux:** a separate prerelease
+[`beta-0.1`](https://github.com/Soilwork2k4k/transformers-dotm/releases/tag/beta-0.1)
+provides `DOTM_Linux_beta_0.1.tar.gz` with the Linux port (Vulkan);
+requirements and steps: [README_LINUX.en.md](README_LINUX.en.md).
+
 > **The git repository contains no game data.** There is no `default.xex`, ISO,
 > `*.xxx`, `Coalesced.*`, prebuilt `payload` or compiled port exe. The
 > repository holds only the port sources, tools, documentation and an

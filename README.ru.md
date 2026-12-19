@@ -14,6 +14,11 @@
 остаётся стоковым: все необходимые правки порт применяет в памяти при
 запуске. Подробно: [README_INSTALLER.md](README_INSTALLER.md).
 
+**Linux:** отдельный предварительный релиз
+[`beta-0.1`](https://github.com/Soilwork2k4k/transformers-dotm/releases/tag/beta-0.1)
+содержит `DOTM_Linux_beta_0.1.tar.gz` — Linux-порт (Vulkan); требования и
+установка: [README_LINUX.md](README_LINUX.md).
+
 > **В git-репозитории нет игровых данных.** Нет `default.xex`, ISO, `*.xxx`,
 > `Coalesced.*`, готового `payload` и собранного exe порта. В репозитории
 > только исходники порта, инструменты, документация и установщик без игровых
