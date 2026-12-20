@@ -4,12 +4,20 @@
 
 <a href="https://recomplauncher.com/game/transformers-dotm"><picture><source media="(prefers-color-scheme: dark)" srcset="https://recomplauncher.com/assets/press/launcher/badge-light.svg"><img alt="Get it on RecompLauncher" src="https://recomplauncher.com/assets/press/launcher/badge-dark.svg" height="48"></picture></a>
 
+> **Не используете RecompLauncher?** Скачайте standalone-релиз
+> [`v1.1.6`](https://github.com/Soilwork2k4k/transformers-dotm/releases/tag/v1.1.6)
+> и запустите его `DOTM_Installer.zip`. Архивы `v1.2.0` — это сборки только
+> для RecompLauncher: их `DOTM.exe` / `dotm.sh` — обёртка, которая без
+> Set Up в RecompLauncher игру не откроет. Тот же `DOTM_Installer.zip`
+> прикреплён к `v1.2.0` для удобства.
+
 Неофициальный PC-порт **Transformers: Dark of the Moon** (Xbox 360) на
 [ReXGlue](https://github.com/rexglue/rexglue) 0.15.0 с полностью русским
 интерфейсом, субтитрами и шрифтами. Официального русского издания игры не
 существует: текст, шрифты и UI-пакеты подготовлены вручную.
 
-**Для игроков:** готовый установщик лежит в разделе **Releases**
+**Для игроков:** готовый установщик лежит в standalone-релизе
+[`v1.1.6`](https://github.com/Soilwork2k4k/transformers-dotm/releases/tag/v1.1.6)
 (`DOTM_Installer.zip`, внутри — `DOTM_Installer.exe`). Он извлекает игру из
 вашего ISO, ставит порт и по выбору применяет русскую локализацию или
 оставляет оригинальные языки; создаёт ярлык и пишет лог. `default.xex`
