@@ -33,7 +33,7 @@ system Python interpreter.
 
 1. Install the game from RecompLauncher.
 2. When Set Up asks for the disc image, pick a raw `.iso` of the base game
-   (title ID `415608A7`, base TU0). Title updates and Games on Demand
+   (title ID `415608A4`, base TU0). Title updates and Games on Demand
    containers are not supported.
 3. Optionally tick **Keep the original English language files** to skip the
    Russian localization. The default is Russian.

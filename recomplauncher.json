@@ -7,7 +7,7 @@
     {
       "id": "game",
       "label": "Your Xbox 360 disc image of Transformers: Dark of the Moon (base TU0, .iso)",
-      "help": "A raw ISO of the base game (title ID 415608A7). Title updates and Games on Demand containers are not supported.",
+      "help": "A raw ISO of the base game (title ID 415608A4). Title updates and Games on Demand containers are not supported.",
       "formats": [
         {
           "type": "file",
@@ -18,7 +18,7 @@
       ],
       "check": {
         "ids": [
-          "415608A7"
+          "415608A4"
         ]
       }
     }
